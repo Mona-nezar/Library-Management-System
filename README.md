@@ -1,8 +1,8 @@
 # Library Management System
 
-A desktop-based Library Management System built with **Python, Tkinter, and SQLite**.
+A desktop-based **Library Management System** built with **Python, Tkinter, and SQLite**.
 
-This application is designed to help library staff manage books, authors, publishers, customers, sales, purchases, rentals, and other library operations through a simple desktop interface.
+The application is designed to help library staff manage books, authors, publishers, customers, sales, purchases, rentals, and other library operations through a simple desktop interface.
 
 ## Features
 
@@ -14,7 +14,7 @@ This application is designed to help library staff manage books, authors, publis
 
 * ✍️ **Author Management**
 
-  * Add, edit, and delete authors
+  * Add, edit, delete, and search for authors
   * Store author nationality
 
 * 🏢 **Publisher Management**
@@ -23,12 +23,12 @@ This application is designed to help library staff manage books, authors, publis
 
 * 👥 **Customer Management**
 
-  * Store and manage customer information
+  * Manage customer information
 
 * 💰 **Sales Management**
 
   * Record book sales
-  * Automatically connect sales with the corresponding book and customer
+  * Connect sales with the corresponding books and customers
 
 * 📦 **Purchase Management**
 
@@ -40,97 +40,33 @@ This application is designed to help library staff manage books, authors, publis
 
 * 🗄️ **SQLite Database**
 
-  * Local database for storing application data
-  * Relational connections between books, authors, publishers, customers, and transactions
+  * Store application data locally
+  * Maintain relationships between books, authors, publishers, customers, and transactions
+
+* 🌐 **Multilingual Interface**
+
+  * Supports English and Arabic
 
 * 🖥️ **Desktop Application**
 
   * Built with Tkinter and ttk
-  * Clean and consistent user interface
+  * Consistent and user-friendly interface
 
 ## Technologies
 
-* **Python**
-* **Tkinter / ttk**
-* **SQLite**
-* **Git & GitHub**
-
-## Project Structure
-
-```text
-Library_Management_System/
-│
-├── main.py
-├── database.py
-├── models/
-│   ├── books.py
-│   ├── authors.py
-│   ├── publishers.py
-│   ├── customers.py
-│   └── ...
-│
-├── views/
-│   ├── books_view.py
-│   ├── authors_view.py
-│   ├── publishers_view.py
-│   ├── customers_view.py
-│   └── ...
-│
-├── data/
-│   └── library.db
-│
-└── README.md
-```
-
-## Database
-
-The application uses **SQLite** as its database engine.
-
-The database stores information related to:
-
-* Books
-* Authors
-* Publishers
-* Customers
-* Employees
-* Sales
-* Purchases
-* Rentals
-* Damaged books
-
-The application uses database relationships to connect related records instead of requiring users to manually enter database IDs.
-
-## Installation
-
-### Run from Source
-
-Make sure Python is installed, then clone the repository:
-
-```bash
-git clone https://github.com/Mona-nezar/Library-Management-System.git
-```
-
-Open the project folder:
-
-```bash
-cd Library-Management-System
-```
-
-Then run:
-
-```bash
-python main.py
-```
-
-### Windows Installer
-
-A Windows installer is also available for users who want to install the application without setting up the Python development environment.
+* Python
+* Tkinter / ttk
+* SQLite
+* Git & GitHub
+* Inno Setup
 
 ## Screenshots
 
-### Dashboard
+### Dashboard — English
 
 ![Dashboard English](screenshots/dashboard-en.png)
+
+### Dashboard — Arabic
 
 ![Dashboard Arabic](screenshots/dashboard-ar.png)
 
@@ -154,9 +90,72 @@ A Windows installer is also available for users who want to install the applicat
 
 ![Add Book Success](screenshots/add-book-success.png)
 
+## Project Structure
+
+```text
+Library-Management-System/
+│
+├── assets/
+├── models/
+├── views/
+├── main.py
+├── styles.py
+├── translations.py
+├── settings.json
+├── Library.spec
+├── Library_Setup.iss
+├── .gitignore
+├── README.md
+└── screenshots/
+```
+
+## Database
+
+The application uses **SQLite** as its database engine.
+
+The database is designed to manage information related to:
+
+* Books
+* Authors
+* Publishers
+* Customers
+* Employees
+* Sales
+* Purchases
+* Rentals
+* Damaged books
+
+The application uses relationships between database tables so that users can work with meaningful information instead of manually entering database IDs.
+
+## Installation
+
+### Run from Source
+
+Clone the repository:
+
+```bash
+git clone https://github.com/Mona-nezar/Library-Management-System.git
+```
+
+Open the project directory:
+
+```bash
+cd Library-Management-System
+```
+
+Then run:
+
+```bash
+python main.py
+```
+
+### Windows Installer
+
+A Windows installer is also provided for users who want to install and run the application without setting up the Python development environment.
+
 ## Project Goals
 
-This project was created as a practical desktop application to apply concepts learned in:
+This project was developed as a practical application to apply concepts in:
 
 * Python programming
 * Object-oriented programming
@@ -164,21 +163,22 @@ This project was created as a practical desktop application to apply concepts le
 * Database design
 * SQL
 * CRUD operations
-* Data relationships
+* Database relationships
 * Git and GitHub
+* Desktop application development
 
 ## Future Improvements
 
 Possible future improvements include:
 
-* Advanced reporting and statistics
+* Advanced reports and statistics
 * Improved search and filtering
 * Database backup and restore
-* Additional user and employee management features
+* Additional employee management features
 * More advanced transaction management
 
 ## Author
 
 **Mona Nezar**
 
-This project was developed as a practical software development project using Python and SQLite.
+A practical desktop application developed using Python, Tkinter, and SQLite.
