@@ -128,7 +128,31 @@ A Windows installer is also available for users who want to install the applicat
 
 ## Screenshots
 
-Screenshots of the application will be added here.
+### Dashboard
+
+![Dashboard English](screenshots/dashboard-en.png)
+
+![Dashboard Arabic](screenshots/dashboard-ar.png)
+
+### Books
+
+![Books](screenshots/books.png)
+
+### Purchases
+
+![Purchases](screenshots/purchases.png)
+
+### Rentals
+
+![Rentals](screenshots/rentals.png)
+
+### Sales
+
+![Sales](screenshots/sales.png)
+
+### Add Book Confirmation
+
+![Add Book Success](screenshots/add-book-success.png)
 
 ## Project Goals
 
