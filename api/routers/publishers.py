@@ -18,10 +18,6 @@ from models.publishers import (
 router = APIRouter(prefix="/publishers", tags=["Publishers"])
 
 
-# =========================================================
-# Schemas (Pydantic)
-# =========================================================
-
 class PublisherCreate(BaseModel):
 
     name: str
@@ -37,10 +33,6 @@ class PublisherUpdate(BaseModel):
     phone_number: str
     address: str
 
-
-# =========================================================
-# Endpoints
-# =========================================================
 
 @router.get("")
 def list_publishers():
@@ -98,8 +90,6 @@ def edit_publisher(publisher_id: int, publisher: PublisherUpdate, current_user: 
             detail="Publisher not found"
         )
 
-    # الاسم هنا هو اسم الدالة المستوردة من models.publishers أعلى الملف -
-    # وهو مختلف تمامًا عن اسم الدالة التي نحن بداخلها الآن (edit_publisher).
     update_publisher(
         publisher_id,
         publisher.name,

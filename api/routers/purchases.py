@@ -17,14 +17,6 @@ from models.purchases import (
 router = APIRouter(prefix="/purchases", tags=["Purchases"])
 
 
-# =========================================================
-# Schemas (Pydantic)
-# =========================================================
-# تذكير: models/purchases.py يستقبل المعرّفات (IDs) مباشرة، وليس
-# الأسماء كما في book.py أو sales.py - كل وحدة معاملات هنا لها
-# تصميم مختلف قليلاً بحسب من كتبها سابقًا في مشروعك، لذا راجعي
-# توقيع الدالة دائمًا قبل بناء الـ Schema، لا تفترضي نمطًا موحدًا.
-
 class PurchaseCreate(BaseModel):
 
     book_id: int
@@ -44,10 +36,6 @@ class PurchaseUpdate(BaseModel):
     purchase_date: str
     purchase_price: float
 
-
-# =========================================================
-# Endpoints
-# =========================================================
 
 @router.get("")
 def list_purchases():
@@ -77,10 +65,8 @@ def get_purchase(purchase_id: int):
 
 @router.post("", status_code=201)
 def create_purchase(purchase: PurchaseCreate, current_user: str = Depends(get_current_user)):
-    """إضافة عملية شراء. add_purchase لا تتحقق بنفسها من وجود
-    book_id/publisher_id/employee_id - قاعدة البيانات نفسها (عبر
-    قيود Foreign Key) هي من ترفض المعرّف غير الموجود بخطأ
-    IntegrityError، ونحن نلتقطه هنا ونحوّله لرسالة مفهومة.
+    """add_purchase relies on foreign key constraints to reject an
+    invalid book_id/publisher_id/employee_id, raised as IntegrityError.
     """
 
     try:
@@ -112,13 +98,8 @@ def create_purchase(purchase: PurchaseCreate, current_user: str = Depends(get_cu
 
 @router.put("/{purchase_id}")
 def edit_purchase(purchase_id: int, purchase: PurchaseUpdate, current_user: str = Depends(get_current_user)):
-    """تعديل عملية شراء.
-
-    update_purchase تُرجع False تحديدًا عندما لا يكفي مخزون الكتاب
-    القديم للتراجع عن الكمية القديمة (مثلًا: جزء منها بيع بالفعل).
-    بما أننا تحققنا من وجود السجل أعلاه، False هنا تعني هذا السيناريو
-    تحديدًا - لذا 409 (تعارض مع الحالة الحالية) هي الكود الأنسب،
-    وليس 400.
+    """update_purchase returns False when current stock is not enough
+    to reverse the old quantity (e.g. part of it was already sold).
     """
 
     existing = get_purchase_by_id(purchase_id)

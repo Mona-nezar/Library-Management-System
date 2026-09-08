@@ -15,10 +15,6 @@ from models.damaged import (
 router = APIRouter(prefix="/damaged", tags=["Damaged"])
 
 
-# =========================================================
-# Schemas (Pydantic)
-# =========================================================
-
 class DamagedCreate(BaseModel):
 
     book_name: str
@@ -36,10 +32,6 @@ class DamagedUpdate(BaseModel):
     cause_damage: str
     quantity: int
 
-
-# =========================================================
-# Endpoints
-# =========================================================
 
 @router.get("")
 def list_damaged():

@@ -15,10 +15,6 @@ from models.sales import (
 router = APIRouter(prefix="/sales", tags=["Sales"])
 
 
-# =========================================================
-# Schemas (Pydantic)
-# =========================================================
-
 class SaleCreate(BaseModel):
 
     book_name: str
@@ -38,10 +34,6 @@ class SaleUpdate(BaseModel):
     sale_date: str
     quantity: int
 
-
-# =========================================================
-# Endpoints
-# =========================================================
 
 @router.get("")
 def list_sales():
@@ -71,13 +63,9 @@ def get_sale(sale_id: int):
 
 @router.post("", status_code=201)
 def create_sale(sale: SaleCreate, current_user: str = Depends(get_current_user)):
-    """إضافة عملية بيع.
-
-    add_sale لا تُطلق أي استثناء إطلاقًا - كل أسباب الفشل (اسم كتاب/
-    موظف/عميل غير موجود، كمية <= 0، أو مخزون غير كافٍ) تُرجع False
-    فقط دون تمييز بينها. لذا رسالة الخطأ هنا عامة بالضرورة - هذا
-    قيد حقيقي في تصميم طبقة models الحالية، وليس تقصيرًا في كود
-    الـ API.
+    """add_sale returns False for any failure reason (missing
+    book/employee/customer, invalid quantity, or insufficient stock)
+    without distinguishing between them.
     """
 
     success = add_sale(

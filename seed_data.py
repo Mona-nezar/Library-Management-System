@@ -1,12 +1,12 @@
 """
-سكربت لمرة واحدة: يملأ قاعدة البيانات ببيانات تجريبية واقعية جاهزة
-لالتقاط لقطات الشاشة، بدل الإدخال اليدوي المُمل عبر الواجهة.
+One-time script to seed the database with realistic sample data,
+useful for screenshots or quick manual testing.
 
-آمن للتشغيل حتى لو كانت قاعدة بياناتك تحتوي بالفعل على بيانات
-(من اختبارات سابقة عبر /docs مثلًا) - لا يفترض أي ترقيم معيّن،
-بل يستخدم دائمًا الرقم الفعلي الذي تُرجعه كل دالة إضافة.
+Safe to run even if the database already has some data - it never
+assumes specific IDs, always using the value each add_* function
+returns.
 
-التشغيل (من جذر المشروع، بجانب main.py):
+Run from the project root:
     python seed_data.py
 """
 
@@ -38,8 +38,6 @@ def main():
 
     print("جارٍ إضافة الناشرين...")
 
-    # نحتفظ بالرقم الفعلي المُرجَع من كل ناشر، لأننا سنحتاجه لاحقًا
-    # في add_purchase (التي تطلب publisher_id رقمًا، وليس اسمًا).
     publisher_shorouk_id = add_publisher("دار الشروق", "info@dar-elshorouk.example", "0912345001", "القاهرة، مصر")
     publisher_adab_id = add_publisher("دار الآداب", "contact@dar-aladab.example", "0912345002", "بيروت، لبنان")
     publisher_penguin_id = add_publisher("Penguin Books", "contact@penguin.example", "0912345003", "London, UK")
@@ -55,7 +53,6 @@ def main():
 
     print("جارٍ إضافة الموظفين...")
 
-    # نفس الأمر هنا - نحتفظ بالرقم الفعلي لاستخدامه في add_purchase.
     employee_mona_id = add_employee("منى نزار", "أمينة مكتبة", "0918000001", "بنغازي، ليبيا", "mona.n@example.com", "2024-01-15")
     employee_khaled_id = add_employee("خالد عبدالله", "محاسب", "0918000002", "بنغازي، ليبيا", "khaled.a@example.com", "2023-06-01")
     add_employee("Fatima Ali", "Cashier", "0918000003", "Tripoli, Libya", "fatima.a@example.com", "2024-03-10")
@@ -63,8 +60,6 @@ def main():
 
     print("جارٍ إضافة الكتب...")
 
-    # add_book تتطلب اسم المؤلف والناشر (نصًا)، لكنها تُرجع رقم
-    # الكتاب نفسه - نحتفظ به لاستخدامه في add_purchase بالأسفل.
     book_awlad_id = add_book("أولاد حارتنا", "نجيب محفوظ", "دار الشروق", 25.0, "رواية مثيرة للجدل من روائع نجيب محفوظ.")
     book_rijal_id = add_book("رجال في الشمس", "غسان كنفاني", "دار الآداب", 18.5, "رواية قصيرة عن اللجوء الفلسطيني.")
     book_thakira_id = add_book("ذاكرة الجسد", "أحلام مستغانمي", "دار الآداب", 22.0, "رواية عن الحب والوطن.")

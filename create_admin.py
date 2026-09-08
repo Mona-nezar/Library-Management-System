@@ -1,11 +1,11 @@
 """
-سكربت لمرة واحدة: إنشاء أول مستخدم لتسجيل الدخول إلى الـ API.
+One-time script to create the first API login user.
 
-التشغيل (من جذر المشروع، تمامًا كما تُشغّلين uvicorn):
+Run from the project root:
     python create_admin.py
 
-لا يوجد نقطة اتصال عامة /register عمدًا - إنشاء المستخدمين هنا
-إجراء إداري داخلي فقط، يُنفَّذ من قِبلك مباشرة على الخادم.
+There is no public /register endpoint by design - creating users is
+an internal admin action performed directly on the server.
 """
 
 from getpass import getpass
@@ -24,8 +24,6 @@ def main():
         print(f"يوجد مستخدم بهذا الاسم بالفعل: {username}")
         return
 
-    # getpass تُخفي الكتابة أثناء إدخال كلمة المرور في الطرفية،
-    # بخلاف input() العادية التي كنا نستخدمها سابقًا لأشياء أخرى.
     password = getpass("كلمة المرور: ")
     confirm_password = getpass("تأكيد كلمة المرور: ")
 

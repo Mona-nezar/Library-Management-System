@@ -18,10 +18,6 @@ from models.employees import (
 router = APIRouter(prefix="/employees", tags=["Employees"])
 
 
-# =========================================================
-# Schemas (Pydantic)
-# =========================================================
-
 class EmployeeCreate(BaseModel):
 
     name: str
@@ -29,8 +25,6 @@ class EmployeeCreate(BaseModel):
     phone_number: str
     address: str
     email: str
-    # في views/employees_view.py جعلنا حقل تاريخ التوظيف اختياريًا -
-    # لذا نطابق نفس القرار هنا بجعله Optional.
     hire_date: Optional[str] = None
 
 
@@ -43,10 +37,6 @@ class EmployeeUpdate(BaseModel):
     email: str
     hire_date: Optional[str] = None
 
-
-# =========================================================
-# Endpoints
-# =========================================================
 
 @router.get("")
 def list_employees():

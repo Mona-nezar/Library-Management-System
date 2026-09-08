@@ -19,11 +19,6 @@ class AuthorsView:
     def __init__(self, parent):
         """Initialize the authors view and display the authors table."""
 
-        # قائمة "مفاتيح" الجنسيات، وليست النصوص المعروضة مباشرة - كل
-        # مفتاح يقابل ترجمة "nat_<key>" في translations.py بلغتين.
-        # هذا يحل مشكلتين كانتا موجودتين معًا: (1) القائمة السابقة
-        # كانت إنجليزية ثابتة لا تُترجم للعربية إطلاقًا، (2) كانت
-        # تنقصها جنسيات كثيرة (كل الدول العربية تقريبًا عدا القليل).
         self.NATIONALITY_KEYS = [
             "afghan", "albanian", "algerian", "american", "argentinian",
             "armenian", "australian", "austrian", "azerbaijani", "bahraini",
@@ -61,25 +56,21 @@ class AuthorsView:
     # =====================================================
     # Nationality translation helpers
     # =====================================================
-    # ثلاث دوال صغيرة تُستخدم في كل مكان تظهر فيه الجنسية: القائمة
-    # المنسدلة، جدولا العرض والبحث. القاعدة الثابتة في كل المشروع:
-    # التخزين في قاعدة البيانات إنجليزي دائمًا (راجعي save_author)،
-    # والعرض للمستخدم مُترجَم حسب لغة الواجهة الحالية دائمًا.
 
     def nationality_display(self, english_value):
-        """تحويل قيمة إنجليزية مخزَّنة إلى نصها المُترجَم للعرض."""
+        """Convert a stored English nationality value to its
+        translated display text.
+        """
 
         for key in self.NATIONALITY_KEYS:
             if t_en(f"nat_{key}") == english_value:
                 return t(f"nat_{key}")
 
-        # قيمة غير معروفة (مثلًا بيانات قديمة جدًا) - نعرضها كما هي
-        # بدل تعطّل الواجهة.
         return english_value
 
     def nationality_english(self, display_value):
-        """تحويل النص المعروض حاليًا (بأي لغة) إلى صيغته الإنجليزية
-        الثابتة، للتخزين في قاعدة البيانات.
+        """Convert the currently displayed nationality text (in
+        either language) to its fixed English form for storage.
         """
 
         for key in self.NATIONALITY_KEYS:
@@ -218,9 +209,6 @@ class AuthorsView:
     def show_authors_table(self):
         """Display all authors in the authors table."""
 
-        # نعيد تصفير التحديد دائمًا هنا: هذه هي نقطة العودة الوحيدة
-        # لكل المسارات (حفظ، حذف، إلغاء، عودة من البحث)، فتصفيرها هنا
-        # يضمن عدم بقاء تحديد قديم "شبح" غير ظاهر في الجدول الجديد.
         self.selected_author_id = None
 
         self.clear_content()
@@ -303,9 +291,6 @@ class AuthorsView:
 
         for author in authors:
 
-            # author[2] هي الجنسية كما هي مخزَّنة (إنجليزية ثابتة) -
-            # نستبدلها بنسختها المُترجَمة فقط في العرض، دون تعديل
-            # البيانات الفعلية في قاعدة البيانات.
             translated_row = (
                 author[0],
                 author[1],
@@ -396,9 +381,6 @@ class AuthorsView:
             state="readonly"
         )
 
-        # نبني قائمة العرض من الترجمات الحالية في كل مرة تُفتح فيها
-        # الشاشة - إن غيّر المستخدم اللغة من الإعدادات، ستظهر القائمة
-        # هنا بالفعل باللغة الجديدة عند العودة لهذه الشاشة.
         self.nationality_combobox["values"] = [
             t(f"nat_{key}") for key in self.NATIONALITY_KEYS
         ]
@@ -737,8 +719,6 @@ class AuthorsView:
     def select_author(self, event):
         """Store the ID of the selected author."""
 
-        # نستخدم event.widget بدل الإشارة الثابتة لجدول واحد، لأن هذه
-        # الدالة أصبحت مربوطة بكل من الجدول الرئيسي وجدول نتائج البحث.
         selected = event.widget.selection()
 
         if selected:

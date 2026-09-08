@@ -17,10 +17,6 @@ from models.customers import (
 router = APIRouter(prefix="/customers", tags=["Customers"])
 
 
-# =========================================================
-# Schemas (Pydantic)
-# =========================================================
-
 class CustomerCreate(BaseModel):
 
     name: str
@@ -36,10 +32,6 @@ class CustomerUpdate(BaseModel):
     email: str
     address: str
 
-
-# =========================================================
-# Endpoints
-# =========================================================
 
 @router.get("")
 def list_customers():
@@ -70,10 +62,6 @@ def get_customer(customer_id: int):
 @router.post("", status_code=201)
 def create_customer(customer: CustomerCreate, current_user: str = Depends(get_current_user)):
 
-    # تنبيه: رتّبي المعاملات هنا تمامًا كما هي معرَّفة في
-    # add_customer داخل models/customers.py - لاحظي أن الترتيب هناك
-    # (name, phone_number, email, address) قد لا يطابق ترتيب
-    # الحقول في Schema أعلاه حرفيًا، فتأكدي بنفسك من التطابق.
     new_id = add_customer(
         customer.name,
         customer.phone_number,

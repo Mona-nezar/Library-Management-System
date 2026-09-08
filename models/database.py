@@ -206,10 +206,9 @@ def initialize_database():
                    REFERENCES employees(id)
                    ON DELETE RESTRICT)""")
 
-            # Users table (لتسجيل الدخول إلى الـ API عبر JWT - منفصل
-            # عمدًا عن جدول employees، لأن بيانات الموظفين التجارية
-            # (الاسم، تاريخ التوظيف...) لا علاقة لها بمصادقة الدخول،
-            # وخلطهما معًا يُصعّب لاحقًا فصل الصلاحيات عن البيانات).
+            # Users table, for API login via JWT - kept separate from
+            # employees, since login credentials are unrelated to
+            # employee business data.
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS users
                    (id INTEGER PRIMARY KEY,
@@ -220,6 +219,5 @@ def initialize_database():
 
 
 if __name__ == "__main__":
-    # يسمح باختبار الملف مباشرة: python database.py
     initialize_database()
     print(f"Database initialized at: {DATABASE_PATH}")

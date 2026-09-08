@@ -97,9 +97,9 @@ TRANSLATIONS = {
         "enter_author_name": "Please enter the author's name.",
         "select_nationality": "Please select a nationality.",
 
-        # -----------------------------------------------
+        # =====================================================
         # Nationality dropdown values (Authors)
-        # -----------------------------------------------
+        # =====================================================
         "nat_afghan": "Afghan",
         "nat_albanian": "Albanian",
         "nat_algerian": "Algerian",
@@ -509,9 +509,9 @@ TRANSLATIONS = {
         "enter_author_name": "يرجى إدخال اسم المؤلف.",
         "select_nationality": "يرجى اختيار الجنسية.",
 
-        # -----------------------------------------------
+        # =====================================================
         # Nationality dropdown values (Authors)
-        # -----------------------------------------------
+        # =====================================================
         "nat_afghan": "أفغاني",
         "nat_albanian": "ألباني",
         "nat_algerian": "جزائري",
