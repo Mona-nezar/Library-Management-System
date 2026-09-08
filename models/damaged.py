@@ -1,283 +1,181 @@
+from contextlib import closing
 
-from models.database import connection, cursor
-
-from models.book import (
-    get_books_id,
+from .database import get_connection
+from .book import (
+    get_book_id,
     check_book_quantity,
     increase_book_quantity,
     decrease_book_quantity
 )
+from .employees import get_employee_id
 
-from models.employees import get_employee_id
 
+def add_damage(book_name, employee_name, damage_date, cause_damage, quantity):
+    """Add a damaged book record and decrease its stock quantity."""
 
-# =====================================================
-# Add Damage
-# =====================================================
+    book_id = get_book_id(book_name)
+    employee_id = get_employee_id(employee_name)
 
-def add_damage(
-    book_name,
-    employee_name,
-    damage_date,
-    cause_damage,
-    quantity
-):
-
-    books_id = get_books_id(book_name)
-    employees_id = get_employee_id(employee_name)
-
-    if books_id is None:
+    if book_id is None:
         return False
 
-    if employees_id is None:
+    if employee_id is None:
         return False
 
-    if not check_book_quantity(
-        books_id,
-        quantity
-    ):
-        return False
+    sql = """
+    INSERT INTO damaged
+        (book_id, employee_id, damage_date, cause_damage, quantity)
+    VALUES (?, ?, ?, ?, ?)
+    """
 
-    sql = """INSERT INTO damaged
-    (
-        books_id,
-        employees_id,
-        damage_date,
-        cause_damage,
-        quantity
-    )
-    VALUES (?, ?, ?, ?, ?)"""
+    with closing(get_connection()) as connection:
+        with connection:
+            if not check_book_quantity(book_id, quantity, connection):
+                return False
 
-    cursor.execute(
-        sql,
-        (
-            books_id,
-            employees_id,
-            damage_date,
-            cause_damage,
-            quantity
-        )
-    )
+            connection.execute(
+                sql,
+                (book_id, employee_id, damage_date, cause_damage, quantity)
+            )
 
-    decrease_book_quantity(
-        books_id,
-        quantity
-    )
+            decrease_book_quantity(book_id, quantity, connection)
 
-    connection.commit()
+            return True
 
-    return True
-
-
-# =====================================================
-# Get All Damaged
-# =====================================================
 
 def get_all_damaged():
+    """Return all damaged book records."""
 
-    sql = """SELECT
-    damaged.id,
-    books.title,
-    employees.name,
-    damaged.damage_date,
-    damaged.cause_damage,
-    damaged.quantity
+    sql = """
+    SELECT
+        damaged.id,
+        books.title,
+        employees.name,
+        damaged.damage_date,
+        damaged.cause_damage,
+        damaged.quantity
     FROM damaged
-    LEFT JOIN books
-        ON damaged.books_id = books.id
-    LEFT JOIN employees
-        ON damaged.employees_id = employees.id"""
+    JOIN books ON damaged.book_id = books.id
+    JOIN employees ON damaged.employee_id = employees.id
+    """
 
-    cursor.execute(sql)
+    with closing(get_connection()) as connection:
+        cursor = connection.execute(sql)
+        return cursor.fetchall()
 
-    return cursor.fetchall()
-
-
-# =====================================================
-# Get Damage By ID
-# =====================================================
 
 def get_damage_by_id(damage_id):
+    """Return a damaged book record by ID."""
 
-    sql = """SELECT
-    damaged.id,
-    damaged.books_id,
-    damaged.employees_id,
-    damaged.damage_date,
-    damaged.cause_damage,
-    damaged.quantity
+    sql = """
+    SELECT
+        damaged.id,
+        damaged.book_id,
+        damaged.employee_id,
+        damaged.damage_date,
+        damaged.cause_damage,
+        damaged.quantity
     FROM damaged
-    WHERE damaged.id = ?"""
+    WHERE damaged.id = ?
+    """
 
-    cursor.execute(
-        sql,
-        (damage_id,)
-    )
-
-    return cursor.fetchone()
+    with closing(get_connection()) as connection:
+        cursor = connection.execute(sql, (damage_id,))
+        return cursor.fetchone()
 
 
-# =====================================================
-# Update Damage
-# =====================================================
+def update_damage(damage_id, book_name, employee_name, damage_date, cause_damage, quantity):
+    """Update a damaged book record and adjust the book stock quantity."""
 
-def update_damage(
-    damage_id,
-    book_name,
-    employee_name,
-    damage_date,
-    cause_damage,
-    quantity
-):
-
-    old_damage = get_damage_by_id(
-        damage_id
-    )
+    old_damage = get_damage_by_id(damage_id)
 
     if old_damage is None:
         return False
 
-    old_books_id = old_damage[1]
+    old_book_id = old_damage[1]
     old_quantity = old_damage[5]
 
-    books_id = get_books_id(
-        book_name
-    )
+    book_id = get_book_id(book_name)
+    employee_id = get_employee_id(employee_name)
 
-    employees_id = get_employee_id(
-        employee_name
-    )
-
-    if books_id is None:
+    if book_id is None:
         return False
 
-    if employees_id is None:
+    if employee_id is None:
         return False
 
-    # ---------------------------------------------
-    # Return the old damaged quantity first
-    # ---------------------------------------------
+    sql = """
+    UPDATE damaged SET
+        book_id = ?,
+        employee_id = ?,
+        damage_date = ?,
+        cause_damage = ?,
+        quantity = ?
+    WHERE id = ?
+    """
 
-    increase_book_quantity(
-        old_books_id,
-        old_quantity
-    )
+    with closing(get_connection()) as connection:
+        with connection:
+            # نعيد الكمية القديمة أولًا للمخزون
+            increase_book_quantity(old_book_id, old_quantity, connection)
 
-    # ---------------------------------------------
-    # Check the new quantity
-    # ---------------------------------------------
+            if not check_book_quantity(book_id, quantity, connection):
+                # الكمية الجديدة غير كافية: نتراجع عن الاستعادة السابقة
+                decrease_book_quantity(old_book_id, old_quantity, connection)
+                return False
 
-    if not check_book_quantity(
-        books_id,
-        quantity
-    ):
+            connection.execute(
+                sql,
+                (book_id, employee_id, damage_date, cause_damage, quantity, damage_id)
+            )
 
-        # Restore the old situation
-        decrease_book_quantity(
-            old_books_id,
-            old_quantity
-        )
+            decrease_book_quantity(book_id, quantity, connection)
 
-        return False
+            return True
 
-    # ---------------------------------------------
-    # Update damage
-    # ---------------------------------------------
-
-    sql = """UPDATE damaged SET
-    books_id = ?,
-    employees_id = ?,
-    damage_date = ?,
-    cause_damage = ?,
-    quantity = ?
-    WHERE id = ?"""
-
-    cursor.execute(
-        sql,
-        (
-            books_id,
-            employees_id,
-            damage_date,
-            cause_damage,
-            quantity,
-            damage_id
-        )
-    )
-
-    # ---------------------------------------------
-    # Remove the new damaged quantity
-    # from the books stock
-    # ---------------------------------------------
-
-    decrease_book_quantity(
-        books_id,
-        quantity
-    )
-
-    connection.commit()
-
-    return True
-
-
-# =====================================================
-# Delete Damage
-# =====================================================
 
 def delete_damage(damage_id):
+    """Delete a damaged book record and restore its quantity to stock."""
 
-    damage = get_damage_by_id(
-        damage_id
-    )
+    damage = get_damage_by_id(damage_id)
 
     if damage is None:
         return False
 
-    books_id = damage[1]
+    book_id = damage[1]
     quantity = damage[5]
 
-    sql = """DELETE FROM damaged
-    WHERE id = ?"""
+    sql = """
+    DELETE
+    FROM damaged
+    WHERE id = ?
+    """
 
-    cursor.execute(
-        sql,
-        (damage_id,)
-    )
-
-    # Return damaged quantity to stock
-    increase_book_quantity(
-        books_id,
-        quantity
-    )
-
-    connection.commit()
+    with closing(get_connection()) as connection:
+        with connection:
+            connection.execute(sql, (damage_id,))
+            increase_book_quantity(book_id, quantity, connection)
 
     return True
 
 
-# =====================================================
-# Search Damaged
-# =====================================================
-
 def search_damaged(book_title):
+    """Search damaged book records by book title."""
 
-    sql = """SELECT
-    damaged.id,
-    books.title,
-    employees.name,
-    damaged.damage_date,
-    damaged.cause_damage,
-    damaged.quantity
+    sql = """
+    SELECT
+        damaged.id,
+        books.title,
+        employees.name,
+        damaged.damage_date,
+        damaged.cause_damage,
+        damaged.quantity
     FROM damaged
-    LEFT JOIN books
-        ON damaged.books_id = books.id
-    LEFT JOIN employees
-        ON damaged.employees_id = employees.id
-    WHERE books.title LIKE ?"""
+    JOIN books ON damaged.book_id = books.id
+    JOIN employees ON damaged.employee_id = employees.id
+    WHERE books.title LIKE ?
+    """
 
-    cursor.execute(
-        sql,
-        ("%" + book_title + "%",)
-    )
-
-    return cursor.fetchall()
-
+    with closing(get_connection()) as connection:
+        cursor = connection.execute(sql, ("%" + book_title + "%",))
+        return cursor.fetchall()

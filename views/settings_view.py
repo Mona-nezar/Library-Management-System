@@ -6,6 +6,7 @@ import translations
 class SettingsView:
 
     def __init__(self, parent, on_language_saved=None):
+        """Initialize the settings view and create its layout."""
 
         self.parent = parent
         self.on_language_saved = on_language_saved
@@ -17,6 +18,7 @@ class SettingsView:
     # =====================================================
 
     def create_layout(self):
+        """Create the settings view layout and language controls."""
 
         self.main_frame = ttk.Frame(
             self.parent
@@ -110,21 +112,10 @@ class SettingsView:
             pady=(3, 15)
         )
 
-        # -------------------------------------------------
-        # Current Language
-        # -------------------------------------------------
-
         if translations.current_language == "ar":
-
-            self.language_combobox.set(
-                "العربية"
-            )
-
+            self.language_combobox.set("العربية")
         else:
-
-            self.language_combobox.set(
-                "English"
-            )
+            self.language_combobox.set("English")
 
         # -------------------------------------------------
         # Save Button
@@ -143,40 +134,15 @@ class SettingsView:
             pady=10
         )
 
-
     def save_settings(self):
+        """Save the selected language and refresh the interface."""
 
         selected_language = self.language_combobox.get()
 
         if selected_language == "العربية":
-
             translations.set_language("ar")
-
         else:
-
             translations.set_language("en")
 
-    # -------------------------------------------------
-    # Update Combobox
-    # -------------------------------------------------
-
-        if translations.current_language == "ar":
-
-            self.language_combobox.set(
-                "العربية"
-            )
-
-        else:
-
-            self.language_combobox.set(
-                "English"
-            )
-
-    # -------------------------------------------------
-    # Rebuild Interface
-    # -------------------------------------------------
-
         if self.on_language_saved:
-
             self.on_language_saved()
-

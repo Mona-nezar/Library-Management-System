@@ -1,3 +1,5 @@
+import sqlite3
+import tkinter as tk
 from tkinter import ttk, messagebox
 
 from models.employees import (
@@ -9,12 +11,21 @@ from models.employees import (
     get_employee_by_id
 )
 
+from models.date_helper import (
+    get_days,
+    get_months,
+    get_years,
+    build_date,
+    get_today_values
+)
+
 from translations import t
 
 
 class EmployeesView:
 
     def __init__(self, parent):
+        """Initialize the employees view and display the employees table."""
 
         self.parent = parent
         self.selected_employee_id = None
@@ -27,6 +38,7 @@ class EmployeesView:
     # =====================================================
 
     def create_layout(self):
+        """Create the main layout of the employees view."""
 
         self.main_frame = ttk.Frame(
             self.parent
@@ -151,6 +163,7 @@ class EmployeesView:
     # =====================================================
 
     def clear_content(self):
+        """Remove all widgets from the content area."""
 
         for widget in self.content_frame.winfo_children():
             widget.destroy()
@@ -160,6 +173,10 @@ class EmployeesView:
     # =====================================================
 
     def show_employees_table(self):
+        """Display all employees in the employees table."""
+
+        # نعيد تصفير التحديد هنا دائمًا (نفس إصلاح الملفات السابقة)
+        self.selected_employee_id = None
 
         self.clear_content()
 
@@ -288,7 +305,6 @@ class EmployeesView:
         )
 
         for employee in employees:
-
             self.employees_table.insert(
                 "",
                 "end",
@@ -305,6 +321,7 @@ class EmployeesView:
     # =====================================================
 
     def show_add_employee_form(self, edit_mode=False):
+        """Display the form for adding or editing an employee."""
 
         self.clear_content()
 
@@ -394,9 +411,59 @@ class EmployeesView:
             t("hire_date")
         )
 
-        self.hire_date_entry = self.create_entry(
+        self.hire_date_frame = ttk.Frame(
             self.fields_frame
         )
+
+        self.hire_date_frame.pack(
+            anchor="w",
+            padx=20,
+            pady=(3, 8)
+        )
+
+        self.hire_day_combobox = ttk.Combobox(
+            self.hire_date_frame,
+            width=8,
+            state="readonly",
+            values=get_days()
+        )
+
+        self.hire_day_combobox.pack(
+            side="left",
+            padx=(0, 5)
+        )
+
+        self.hire_month_combobox = ttk.Combobox(
+            self.hire_date_frame,
+            width=13,
+            state="readonly",
+            values=get_months()
+        )
+
+        self.hire_month_combobox.pack(
+            side="left",
+            padx=5
+        )
+
+        self.hire_year_combobox = ttk.Combobox(
+            self.hire_date_frame,
+            width=8,
+            state="readonly",
+            values=get_years()
+        )
+
+        self.hire_year_combobox.pack(
+            side="left",
+            padx=5
+        )
+
+        if not edit_mode:
+
+            today_day, today_month, today_year = get_today_values()
+
+            self.hire_day_combobox.set(today_day)
+            self.hire_month_combobox.set(today_month)
+            self.hire_year_combobox.set(today_year)
 
         # -------------------------------------------------
         # Buttons
@@ -440,8 +507,24 @@ class EmployeesView:
     # =====================================================
 
     def show_edit_employee_form(self):
+        """Display the selected employee data in the edit form."""
 
         if self.selected_employee_id is None:
+
+            messagebox.showwarning(
+                t("edit"),
+                t("please_select_employee")
+            )
+
+            return
+
+        employee = get_employee_by_id(
+            self.selected_employee_id
+        )
+
+        if employee is None:
+
+            self.selected_employee_id = None
 
             messagebox.showwarning(
                 t("edit"),
@@ -454,8 +537,8 @@ class EmployeesView:
             edit_mode=True
         )
 
-        employee = get_employee_by_id(
-            self.selected_employee_id
+        self.form_title.config(
+            text=t("edit")
         )
 
         self.name_entry.insert(
@@ -470,36 +553,64 @@ class EmployeesView:
 
         self.phone_entry.insert(
             0,
-            employee[3]
+            employee[3] or ""
         )
 
         self.address_entry.insert(
             0,
-            employee[4]
+            employee[4] or ""
         )
 
         self.email_entry.insert(
             0,
-            employee[5]
+            employee[5] or ""
         )
 
-        self.hire_date_entry.insert(
-            0,
-            employee[6]
-        )
+        # -------------------------------------------------
+        # Hire Date
+        # -------------------------------------------------
+        # الحقل كان نصًا حرًا سابقًا، لذا قد تحتوي سجلات قديمة على
+        # قيم لا تطابق صيغة YYYY-MM-DD (أو تكون فارغة). في هذه الحالة
+        # نترك القوائم المنسدلة بلا تحديد بدل رفع خطأ.
+
+        hire_date = employee[6]
+
+        if hire_date:
+
+            try:
+
+                year, month, day = hire_date.split("-")
+
+                month_names = get_months()
+
+                month_index = int(month) - 1
+
+                if 0 <= month_index < len(month_names):
+
+                    self.hire_day_combobox.set(str(int(day)))
+                    self.hire_month_combobox.set(month_names[month_index])
+                    self.hire_year_combobox.set(year)
+
+            except (ValueError, IndexError):
+
+                pass
 
     # =====================================================
     # Save Employee
     # =====================================================
 
     def save_employee(self):
+        """Validate and save the current employee record."""
 
         name = self.name_entry.get().strip()
         job_title = self.job_title_entry.get().strip()
         phone_number = self.phone_entry.get().strip()
         address = self.address_entry.get().strip()
         email = self.email_entry.get().strip()
-        hire_date = self.hire_date_entry.get().strip()
+
+        hire_day = self.hire_day_combobox.get().strip()
+        hire_month = self.hire_month_combobox.get().strip()
+        hire_year = self.hire_year_combobox.get().strip()
 
         if name == "":
 
@@ -509,6 +620,37 @@ class EmployeesView:
             )
 
             return
+
+        # حقل تاريخ التعيين اختياري: يمكن تركه فارغًا بالكامل، لكن إذا
+        # اختار المستخدم جزءًا منه فقط (يومًا بدون شهر مثلًا) نرفض ذلك
+        # بدل حفظ تاريخ غير مكتمل بصمت.
+
+        hire_date_parts_selected = [hire_day, hire_month, hire_year]
+
+        if all(part == "" for part in hire_date_parts_selected):
+            hire_date = ""
+
+        elif any(part == "" for part in hire_date_parts_selected):
+
+            messagebox.showwarning(
+                t("warning"),
+                t("please_select_valid_hire_date")
+            )
+
+            return
+
+        else:
+
+            hire_date = build_date(hire_day, hire_month, hire_year)
+
+            if hire_date is None:
+
+                messagebox.showwarning(
+                    t("warning"),
+                    t("please_select_valid_hire_date")
+                )
+
+                return
 
         if self.selected_employee_id is None:
 
@@ -552,6 +694,7 @@ class EmployeesView:
     # =====================================================
 
     def select_employee(self, event):
+        """Store the ID of the selected employee."""
 
         selected = event.widget.selection()
 
@@ -570,6 +713,7 @@ class EmployeesView:
     # =====================================================
 
     def delete_selected_employee(self):
+        """Delete the selected employee after confirmation."""
 
         if self.selected_employee_id is None:
             return
@@ -581,9 +725,19 @@ class EmployeesView:
 
         if answer:
 
-            delete_employee(
-                self.selected_employee_id
-            )
+            try:
+                delete_employee(
+                    self.selected_employee_id
+                )
+
+            except sqlite3.IntegrityError:
+
+                messagebox.showerror(
+                    t("delete_employee"),
+                    t("employee_has_records_cannot_delete")
+                )
+
+                return
 
             self.selected_employee_id = None
 
@@ -594,6 +748,7 @@ class EmployeesView:
     # =====================================================
 
     def show_search_page(self):
+        """Display the employee search page."""
 
         self.clear_content()
 
@@ -737,7 +892,7 @@ class EmployeesView:
             anchor="center"
         )
 
-        scrollbar = ttk.Scrollbar(
+        self.search_scrollbar = ttk.Scrollbar(
             self.table_frame,
             orient="vertical",
             style="Custom.Vertical.TScrollbar",
@@ -745,7 +900,7 @@ class EmployeesView:
         )
 
         self.search_table.configure(
-            yscrollcommand=scrollbar.set
+            yscrollcommand=self.search_scrollbar.set
         )
 
         self.search_table.pack(
@@ -754,7 +909,7 @@ class EmployeesView:
             expand=True
         )
 
-        scrollbar.pack(
+        self.search_scrollbar.pack(
             side="right",
             fill="y"
         )
@@ -793,6 +948,7 @@ class EmployeesView:
     # =====================================================
 
     def search_employees(self):
+        """Search for employees by name and display the results."""
 
         name = self.search_entry.get().strip()
 
@@ -808,7 +964,6 @@ class EmployeesView:
         employees = search_employees(name)
 
         for item in self.search_table.get_children():
-
             self.search_table.delete(item)
 
         for employee in employees:
@@ -824,6 +979,7 @@ class EmployeesView:
     # =====================================================
 
     def create_label(self, parent, text):
+        """Create and return a form label."""
 
         label = ttk.Label(
             parent,
@@ -840,6 +996,7 @@ class EmployeesView:
         return label
 
     def create_entry(self, parent):
+        """Create and return a form entry field."""
 
         entry = ttk.Entry(
             parent,

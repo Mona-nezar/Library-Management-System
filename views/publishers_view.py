@@ -1,5 +1,5 @@
+import sqlite3
 from tkinter import ttk, messagebox
-import tkinter as tk
 
 from models.publishers import (
     add_publisher,
@@ -12,9 +12,11 @@ from models.publishers import (
 
 from translations import t
 
-class PublishersView():
+
+class PublishersView:
 
     def __init__(self, parent):
+        """Initialize the publishers view and display the publishers table."""
 
         self.parent = parent
         self.selected_publisher_id = None
@@ -22,17 +24,30 @@ class PublishersView():
         self.create_layout()
         self.show_publishers_table()
 
-    def create_layout(self):
+    # =====================================================
+    # Layout
+    # =====================================================
 
-        self.main_frame = ttk.Frame(self.parent)
+    def create_layout(self):
+        """Create the main layout of the publishers view."""
+
+        self.main_frame = ttk.Frame(
+            self.parent
+        )
+
         self.main_frame.pack(
             fill="both",
             expand=True
         )
 
+        # -------------------------------------------------
+        # Header
+        # -------------------------------------------------
+
         self.header_frame = ttk.Frame(
             self.main_frame
         )
+
         self.header_frame.pack(
             fill="x"
         )
@@ -60,6 +75,10 @@ class PublishersView():
             padx=20,
             pady=(0, 10)
         )
+
+        # -------------------------------------------------
+        # Toolbar
+        # -------------------------------------------------
 
         self.toolbar_frame = ttk.Frame(
             self.main_frame
@@ -115,6 +134,10 @@ class PublishersView():
             padx=10
         )
 
+        # -------------------------------------------------
+        # Content
+        # -------------------------------------------------
+
         self.content_frame = ttk.Frame(
             self.main_frame
         )
@@ -131,11 +154,16 @@ class PublishersView():
     # =====================================================
 
     def clear_content(self):
+        """Remove all widgets from the content area."""
 
         for widget in self.content_frame.winfo_children():
             widget.destroy()
 
     def show_publishers_table(self):
+        """Display all publishers in the publishers table."""
+
+        # نعيد تصفير التحديد هنا دائمًا (نفس إصلاح الملفات السابقة)
+        self.selected_publisher_id = None
 
         self.clear_content()
 
@@ -240,7 +268,6 @@ class PublishersView():
         )
 
         for publisher in publishers:
-
             self.publishers_table.insert(
                 "",
                 "end",
@@ -257,6 +284,7 @@ class PublishersView():
     # =====================================================
 
     def show_add_publisher_form(self, edit_mode=False):
+        """Display the form for adding or editing a publisher."""
 
         self.clear_content()
 
@@ -332,6 +360,10 @@ class PublishersView():
             self.fields_frame
         )
 
+        # -------------------------------------------------
+        # Buttons
+        # -------------------------------------------------
+
         self.buttons_frame = ttk.Frame(
             self.form_frame
         )
@@ -370,8 +402,24 @@ class PublishersView():
     # =====================================================
 
     def show_edit_publisher_form(self):
+        """Display the selected publisher data in the edit form."""
 
         if self.selected_publisher_id is None:
+
+            messagebox.showwarning(
+                t("edit_publisher"),
+                t("please_select_publisher")
+            )
+
+            return
+
+        publisher = get_publisher_by_id(
+            self.selected_publisher_id
+        )
+
+        if publisher is None:
+
+            self.selected_publisher_id = None
 
             messagebox.showwarning(
                 t("edit_publisher"),
@@ -384,8 +432,8 @@ class PublishersView():
             edit_mode=True
         )
 
-        publisher = get_publisher_by_id(
-            self.selected_publisher_id
+        self.form_title.config(
+            text=t("edit_publisher")
         )
 
         self.name_entry.insert(
@@ -395,17 +443,17 @@ class PublishersView():
 
         self.email_entry.insert(
             0,
-            publisher[2]
+            publisher[2] or ""
         )
 
         self.phone_number_entry.insert(
             0,
-            publisher[3]
+            publisher[3] or ""
         )
 
         self.address_entry.insert(
             0,
-            publisher[4]
+            publisher[4] or ""
         )
 
     # =====================================================
@@ -413,6 +461,7 @@ class PublishersView():
     # =====================================================
 
     def show_search_page(self):
+        """Display the publisher search page."""
 
         self.clear_content()
 
@@ -449,6 +498,10 @@ class PublishersView():
             anchor="w",
             padx=20
         )
+
+        # -------------------------------------------------
+        # Search Table
+        # -------------------------------------------------
 
         self.table_frame = ttk.Frame(
             self.content_frame
@@ -528,7 +581,7 @@ class PublishersView():
             anchor="w"
         )
 
-        scrollbar = ttk.Scrollbar(
+        self.search_scrollbar = ttk.Scrollbar(
             self.table_frame,
             orient="vertical",
             style="Custom.Vertical.TScrollbar",
@@ -536,7 +589,7 @@ class PublishersView():
         )
 
         self.search_table.configure(
-            yscrollcommand=scrollbar.set
+            yscrollcommand=self.search_scrollbar.set
         )
 
         self.search_table.pack(
@@ -545,10 +598,19 @@ class PublishersView():
             expand=True
         )
 
-        scrollbar.pack(
+        self.search_scrollbar.pack(
             side="right",
             fill="y"
         )
+
+        self.search_table.bind(
+            "<<TreeviewSelect>>",
+            self.select_publisher
+        )
+
+        # -------------------------------------------------
+        # Cancel
+        # -------------------------------------------------
 
         self.bottom_frame = ttk.Frame(
             self.content_frame
@@ -575,6 +637,7 @@ class PublishersView():
     # =====================================================
 
     def save_publisher(self):
+        """Validate and save the current publisher record."""
 
         name = self.name_entry.get().strip()
         email = self.email_entry.get().strip()
@@ -628,25 +691,30 @@ class PublishersView():
     # =====================================================
 
     def select_publisher(self, event):
+        """Store the ID of the selected publisher."""
 
-        selected = self.publishers_table.selection()
+        # نستخدم event.widget بدل الإشارة الثابتة لجدول واحد، لأن هذه
+        # الدالة مربوطة بكل من الجدول الرئيسي وجدول نتائج البحث - وأحد
+        # هذين الجدولين قد يكون "مُدمَّرًا" (destroyed) في أي لحظة معينة
+        # بعد تبديل الصفحات عبر clear_content().
+        selected = event.widget.selection()
 
         if selected:
 
-            item = self.publishers_table.item(
+            item = event.widget.item(
                 selected[0]
             )
 
             values = item["values"]
 
             self.selected_publisher_id = values[0]
-            self.selected_publisher = values
 
     # =====================================================
     # Delete Publisher
     # =====================================================
 
     def delete_selected_publisher(self):
+        """Delete the selected publisher after confirmation."""
 
         if self.selected_publisher_id is None:
             return
@@ -658,9 +726,19 @@ class PublishersView():
 
         if answer:
 
-            delete_publisher(
-                self.selected_publisher_id
-            )
+            try:
+                delete_publisher(
+                    self.selected_publisher_id
+                )
+
+            except sqlite3.IntegrityError:
+
+                messagebox.showerror(
+                    t("delete_publisher"),
+                    t("publisher_has_records_cannot_delete")
+                )
+
+                return
 
             self.selected_publisher_id = None
 
@@ -671,8 +749,9 @@ class PublishersView():
     # =====================================================
 
     def search_publishers(self):
+        """Search for publishers by name and display the results."""
 
-        name = self.search_entry.get()
+        name = self.search_entry.get().strip()
 
         if name == "":
 
@@ -701,6 +780,7 @@ class PublishersView():
     # =====================================================
 
     def create_label(self, parent, text):
+        """Create and return a form label."""
 
         label = ttk.Label(
             parent,
@@ -717,6 +797,7 @@ class PublishersView():
         return label
 
     def create_entry(self, parent):
+        """Create and return a form entry field."""
 
         entry = ttk.Entry(
             parent,
@@ -730,4 +811,3 @@ class PublishersView():
         )
 
         return entry
-

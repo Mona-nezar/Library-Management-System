@@ -42,6 +42,11 @@ def setup_styles(root):
         background=COLORS["background"]
     )
 
+    style.configure(
+        "Sidebar.TFrame",
+        background=COLORS["sidebar"]
+    )
+
     # -------------------------
     # Titles
     # -------------------------

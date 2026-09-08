@@ -42,6 +42,7 @@ from translations import t
 class RentalsView:
 
     def __init__(self, parent):
+        """Initialize the rentals view and display the rentals table."""
 
         self.parent = parent
         self.selected_rental_id = None
@@ -54,6 +55,7 @@ class RentalsView:
     # =========================================================
 
     def create_layout(self):
+        """Create the main layout of the rentals view."""
 
         self.main_frame = ttk.Frame(self.parent)
         self.main_frame.pack(
@@ -174,15 +176,17 @@ class RentalsView:
     # =========================================================
 
     def clear_content(self):
+        """Remove all widgets from the content area."""
 
         for widget in self.content_frame.winfo_children():
             widget.destroy()
 
     # =========================================================
-    # COMPLETED RENTALS TABLE
+    # ALL RENTALS TABLE
     # =========================================================
 
     def show_rentals_table(self):
+        """Display all completed rentals in the rentals table."""
 
         self.clear_content()
 
@@ -337,7 +341,6 @@ class RentalsView:
         )
 
         for rental in rentals:
-
             self.rentals_table.insert(
                 "",
                 "end",
@@ -354,6 +357,7 @@ class RentalsView:
     # =========================================================
 
     def show_active_rentals(self):
+        """Display all currently active rentals."""
 
         self.clear_content()
 
@@ -486,7 +490,7 @@ class RentalsView:
             anchor="center"
         )
 
-        scrollbar = ttk.Scrollbar(
+        self.active_scrollbar = ttk.Scrollbar(
             self.table_frame,
             orient="vertical",
             style="Custom.Vertical.TScrollbar",
@@ -494,7 +498,7 @@ class RentalsView:
         )
 
         self.active_table.configure(
-            yscrollcommand=scrollbar.set
+            yscrollcommand=self.active_scrollbar.set
         )
 
         self.active_table.pack(
@@ -503,13 +507,12 @@ class RentalsView:
             expand=True
         )
 
-        scrollbar.pack(
+        self.active_scrollbar.pack(
             side="right",
             fill="y"
         )
 
         for rental in rentals:
-
             self.active_table.insert(
                 "",
                 "end",
@@ -558,6 +561,7 @@ class RentalsView:
     # =========================================================
 
     def show_add_rental_form(self, edit_mode=False):
+        """Display the form for adding or editing a rental."""
 
         self.clear_content()
 
@@ -863,6 +867,7 @@ class RentalsView:
     # =========================================================
 
     def save_rental(self):
+        """Validate and save a new or edited rental."""
 
         book_name = self.book_combobox.get().strip()
         employee_name = self.employee_combobox.get().strip()
@@ -943,7 +948,6 @@ class RentalsView:
             return
 
         try:
-
             rental_period = int(
                 rental_period
             )
@@ -957,30 +961,31 @@ class RentalsView:
             )
 
         except ValueError:
-
             messagebox.showwarning(
                 t("warning"),
                 t("period_and_quantity_must_be_integers")
             )
-
             return
 
         if rental_period <= 0:
-
             messagebox.showwarning(
                 t("warning"),
                 t("rental_period_must_be_greater_than_zero")
             )
+            return
 
+        if borrow_price < 0:
+            messagebox.showwarning(
+                t("warning"),
+                t("borrow_price_cannot_be_negative")
+            )
             return
 
         if quantity <= 0:
-
             messagebox.showwarning(
                 t("warning"),
                 t("quantity_must_be_greater_than_zero")
             )
-
             return
 
         borrow_date_object = datetime.strptime(
@@ -1010,12 +1015,10 @@ class RentalsView:
             )
 
             if result is False:
-
                 messagebox.showwarning(
                     t("warning"),
                     t("not_enough_books_available")
                 )
-
                 return
 
             messagebox.showinfo(
@@ -1037,12 +1040,10 @@ class RentalsView:
             )
 
             if result is False:
-
                 messagebox.showwarning(
                     t("warning"),
                     t("not_enough_books_available")
                 )
-
                 return
 
             messagebox.showinfo(
@@ -1052,18 +1053,22 @@ class RentalsView:
 
         self.selected_rental_id = None
 
-        self.show_rentals_table()
+        # بعد الإضافة أو التعديل، الإيجار يكون نشطًا (غير مُرجَع بعد)،
+        # لذا نعرض "الإيجارات النشطة" مباشرة بدل الجدول الرئيسي الذي
+        # يعرض الإيجارات المُرجَعة فقط - وإلا فلن يظهر الإيجار الذي
+        # أضفتِه أو عدّلتِه للتو في الجدول الذي تنتقلين إليه.
+        self.show_active_rentals()
 
     # =========================================================
     # SELECT RENTAL
     # =========================================================
 
     def select_rental(self, event):
+        """Store the ID of the selected rental."""
 
         selected = event.widget.selection()
 
         if selected:
-
             item = event.widget.item(
                 selected[0]
             )
@@ -1077,14 +1082,13 @@ class RentalsView:
     # =========================================================
 
     def show_edit_rental_form(self):
+        """Display the selected active rental in the edit form."""
 
         if self.selected_rental_id is None:
-
             messagebox.showwarning(
                 t("edit_rental"),
                 t("please_select_a_rental_first")
             )
-
             return
 
         rental = get_rental_by_id(
@@ -1092,26 +1096,18 @@ class RentalsView:
         )
 
         if rental is None:
-
             messagebox.showwarning(
                 t("edit_rental"),
                 t("rental_not_found")
             )
-
             return
 
         if rental[6] is not None and rental[6] != "":
-
             messagebox.showwarning(
                 t("edit_rental"),
                 t("completed_rentals_cannot_be_edited")
             )
-
             return
-
-        self.show_add_rental_form(
-            edit_mode=True
-        )
 
         book = get_book_by_id(
             rental[1]
@@ -1123,6 +1119,28 @@ class RentalsView:
 
         customer = get_customer_by_id(
             rental[3]
+        )
+
+        if (
+            book is None or
+            employee is None or
+            customer is None
+        ):
+            self.selected_rental_id = None
+
+            messagebox.showwarning(
+                t("edit_rental"),
+                t("rental_not_found")
+            )
+
+            return
+
+        self.show_add_rental_form(
+            edit_mode=True
+        )
+
+        self.form_title.config(
+            text=t("edit_rental")
         )
 
         self.book_combobox.set(
@@ -1199,14 +1217,13 @@ class RentalsView:
     # =========================================================
 
     def show_return_form(self):
+        """Display the form for returning the selected rental."""
 
         if self.selected_rental_id is None:
-
             messagebox.showwarning(
                 t("return_rental"),
                 t("please_select_an_active_rental_first")
             )
-
             return
 
         rental = get_rental_by_id(
@@ -1214,21 +1231,17 @@ class RentalsView:
         )
 
         if rental is None:
-
             messagebox.showwarning(
                 t("return_rental"),
                 t("rental_not_found")
             )
-
             return
 
         if rental[6] is not None and rental[6] != "":
-
             messagebox.showwarning(
                 t("return_rental"),
                 t("this_rental_has_already_been_returned")
             )
-
             return
 
         self.clear_content()
@@ -1366,6 +1379,7 @@ class RentalsView:
     # =========================================================
 
     def confirm_return(self):
+        """Validate and confirm the return of the selected rental."""
 
         return_day = self.return_day_combobox.get().strip()
         return_month = self.return_month_combobox.get().strip()
@@ -1376,12 +1390,10 @@ class RentalsView:
             return_month == "" or
             return_year == ""
         ):
-
             messagebox.showwarning(
                 t("warning"),
                 t("please_select_return_date")
             )
-
             return
 
         return_date = build_date(
@@ -1391,12 +1403,10 @@ class RentalsView:
         )
 
         if return_date is None:
-
             messagebox.showwarning(
                 t("warning"),
                 t("please_select_a_valid_return_date")
             )
-
             return
 
         result = return_rental(
@@ -1405,12 +1415,10 @@ class RentalsView:
         )
 
         if result is False:
-
             messagebox.showwarning(
                 t("warning"),
                 t("unable_to_return_this_rental")
             )
-
             return
 
         messagebox.showinfo(
@@ -1427,14 +1435,13 @@ class RentalsView:
     # =========================================================
 
     def delete_selected_rental(self):
+        """Delete the selected active rental after confirmation."""
 
         if self.selected_rental_id is None:
-
             messagebox.showwarning(
                 t("delete_rental"),
                 t("please_select_a_rental_first")
             )
-
             return
 
         rental = get_rental_by_id(
@@ -1445,12 +1452,10 @@ class RentalsView:
             return
 
         if rental[6] is not None and rental[6] != "":
-
             messagebox.showwarning(
                 t("delete_rental"),
                 t("completed_rentals_cannot_be_deleted")
             )
-
             return
 
         answer = messagebox.askyesno(
@@ -1465,12 +1470,10 @@ class RentalsView:
             )
 
             if result is False:
-
                 messagebox.showwarning(
                     t("delete_rental"),
                     t("unable_to_delete_rental")
                 )
-
                 return
 
             self.selected_rental_id = None
@@ -1482,6 +1485,7 @@ class RentalsView:
     # =========================================================
 
     def show_search_page(self):
+        """Display the rental search page."""
 
         self.clear_content()
 
@@ -1642,7 +1646,7 @@ class RentalsView:
             anchor="center"
         )
 
-        scrollbar = ttk.Scrollbar(
+        self.search_scrollbar = ttk.Scrollbar(
             self.table_frame,
             orient="vertical",
             style="Custom.Vertical.TScrollbar",
@@ -1650,7 +1654,7 @@ class RentalsView:
         )
 
         self.search_table.configure(
-            yscrollcommand=scrollbar.set
+            yscrollcommand=self.search_scrollbar.set
         )
 
         self.search_table.pack(
@@ -1659,7 +1663,7 @@ class RentalsView:
             expand=True
         )
 
-        scrollbar.pack(
+        self.search_scrollbar.pack(
             side="right",
             fill="y"
         )
@@ -1694,16 +1698,15 @@ class RentalsView:
     # =========================================================
 
     def search_rentals(self):
+        """Search for rentals by book title and display the results."""
 
         book_title = self.search_entry.get().strip()
 
         if book_title == "":
-
             messagebox.showwarning(
                 t("search"),
                 t("please_enter_a_book_title")
             )
-
             return
 
         rentals = search_rentals(
@@ -1711,13 +1714,11 @@ class RentalsView:
         )
 
         for item in self.search_table.get_children():
-
             self.search_table.delete(
                 item
             )
 
         for rental in rentals:
-
             self.search_table.insert(
                 "",
                 "end",
@@ -1729,6 +1730,7 @@ class RentalsView:
     # =========================================================
 
     def create_label(self, parent, text):
+        """Create and display a form field label."""
 
         label = ttk.Label(
             parent,
@@ -1749,6 +1751,7 @@ class RentalsView:
     # =========================================================
 
     def create_entry(self, parent):
+        """Create and display a form entry widget."""
 
         entry = ttk.Entry(
             parent,

@@ -1,5 +1,7 @@
 from tkinter import ttk, messagebox
+
 from translations import t
+
 from models.purchases import (
     add_purchase,
     get_all_purchases,
@@ -11,7 +13,7 @@ from models.purchases import (
 
 from models.book import (
     get_book_names,
-    get_books_id,
+    get_book_id,
     get_book_by_id
 )
 
@@ -35,8 +37,11 @@ from models.date_helper import (
     build_date
 )
 
+
 class PurchasesView:
+
     def __init__(self, parent):
+        """Initialize the purchases view and display the purchases table."""
 
         self.parent = parent
         self.selected_purchase_id = None
@@ -49,8 +54,12 @@ class PurchasesView:
     # =====================================================
 
     def create_layout(self):
+        """Create the main layout, toolbar, and content area."""
 
-        self.main_frame = ttk.Frame(self.parent)
+        self.main_frame = ttk.Frame(
+            self.parent
+        )
+
         self.main_frame.pack(
             fill="both",
             expand=True
@@ -59,6 +68,7 @@ class PurchasesView:
         self.header_frame = ttk.Frame(
             self.main_frame
         )
+
         self.header_frame.pack(
             fill="x"
         )
@@ -157,6 +167,7 @@ class PurchasesView:
     # =====================================================
 
     def clear_content(self):
+        """Remove all widgets from the content area."""
 
         for widget in self.content_frame.winfo_children():
             widget.destroy()
@@ -166,6 +177,10 @@ class PurchasesView:
     # =====================================================
 
     def show_purchases_table(self):
+        """Display all purchase records in the purchases table."""
+
+        # نعيد تصفير التحديد هنا دائمًا (نفس إصلاح الملفات السابقة)
+        self.selected_purchase_id = None
 
         self.clear_content()
 
@@ -294,7 +309,6 @@ class PurchasesView:
         )
 
         for purchase in purchases:
-
             self.purchases_table.insert(
                 "",
                 "end",
@@ -310,10 +324,8 @@ class PurchasesView:
     # Add Purchase Form
     # =====================================================
 
-    def show_add_purchase_form(
-        self,
-        edit_mode=False
-    ):
+    def show_add_purchase_form(self, edit_mode=False):
+        """Display the form for adding or editing a purchase."""
 
         self.clear_content()
 
@@ -351,10 +363,6 @@ class PurchasesView:
             pady=(0, 5)
         )
 
-        # -------------------------------------------------
-        # Book
-        # -------------------------------------------------
-
         self.create_label(
             self.fields_frame,
             t("book")
@@ -373,10 +381,6 @@ class PurchasesView:
             padx=20,
             pady=(3, 8)
         )
-
-        # -------------------------------------------------
-        # Publisher
-        # -------------------------------------------------
 
         self.create_label(
             self.fields_frame,
@@ -397,10 +401,6 @@ class PurchasesView:
             pady=(3, 8)
         )
 
-        # -------------------------------------------------
-        # Employee
-        # -------------------------------------------------
-
         self.create_label(
             self.fields_frame,
             t("employee")
@@ -420,10 +420,6 @@ class PurchasesView:
             pady=(5, 15)
         )
 
-        # -------------------------------------------------
-        # Quantity
-        # -------------------------------------------------
-
         self.create_label(
             self.fields_frame,
             t("quantity")
@@ -432,10 +428,6 @@ class PurchasesView:
         self.quantity_entry = self.create_entry(
             self.fields_frame
         )
-
-        # -------------------------------------------------
-        # Purchase Date
-        # -------------------------------------------------
 
         self.create_label(
             self.fields_frame,
@@ -488,10 +480,6 @@ class PurchasesView:
             padx=5
         )
 
-        # -------------------------------------------------
-        # Today's Date
-        # -------------------------------------------------
-
         if not edit_mode:
 
             day, month, year = get_today_values()
@@ -499,10 +487,6 @@ class PurchasesView:
             self.purchase_day_combobox.set(day)
             self.purchase_month_combobox.set(month)
             self.purchase_year_combobox.set(year)
-
-        # -------------------------------------------------
-        # Purchase Price
-        # -------------------------------------------------
 
         self.create_label(
             self.fields_frame,
@@ -512,10 +496,6 @@ class PurchasesView:
         self.purchase_price_entry = self.create_entry(
             self.fields_frame
         )
-
-        # -------------------------------------------------
-        # Buttons
-        # -------------------------------------------------
 
         self.buttons_frame = ttk.Frame(
             self.form_frame
@@ -554,11 +534,8 @@ class PurchasesView:
     # Helper Functions
     # =====================================================
 
-    def create_label(
-        self,
-        parent,
-        text
-    ):
+    def create_label(self, parent, text):
+        """Create and display a styled field label."""
 
         label = ttk.Label(
             parent,
@@ -574,10 +551,8 @@ class PurchasesView:
 
         return label
 
-    def create_entry(
-        self,
-        parent
-    ):
+    def create_entry(self, parent):
+        """Create and display a standard entry field."""
 
         entry = ttk.Entry(
             parent,
@@ -597,6 +572,7 @@ class PurchasesView:
     # =====================================================
 
     def save_purchase(self):
+        """Validate and save a new or updated purchase record."""
 
         book_name = self.book_combobox.get().strip()
         publisher_name = self.publisher_combobox.get().strip()
@@ -611,39 +587,31 @@ class PurchasesView:
         )
 
         if book_name == "":
-
             messagebox.showwarning(
                 t("warning"),
                 t("please_select_book")
             )
-
             return
 
         if publisher_name == "":
-
             messagebox.showwarning(
                 t("warning"),
                 t("please_select_publisher")
             )
-
             return
 
         if employee_name == "":
-
             messagebox.showwarning(
                 t("warning"),
                 t("please_select_employee")
             )
-
             return
 
         if quantity == "":
-
             messagebox.showwarning(
                 t("warning"),
                 t("please_enter_quantity")
             )
-
             return
 
         if (
@@ -651,44 +619,42 @@ class PurchasesView:
             or self.purchase_month_combobox.get() == ""
             or self.purchase_year_combobox.get() == ""
         ):
-
             messagebox.showwarning(
                 t("warning"),
                 t("please_select_purchase_date")
             )
-
             return
 
         if purchase_price == "":
-
             messagebox.showwarning(
                 t("warning"),
                 t("please_enter_purchase_price")
             )
-
             return
 
         try:
-
             quantity = int(quantity)
             purchase_price = float(purchase_price)
 
         except ValueError:
-
             messagebox.showwarning(
                 t("warning"),
                 t("quantity_integer_price_number")
             )
-
             return
 
         if quantity <= 0:
-
             messagebox.showwarning(
                 t("warning"),
                 t("quantity_greater_zero")
             )
+            return
 
+        if purchase_price < 0:
+            messagebox.showwarning(
+                t("warning"),
+                t("purchase_price_cannot_be_negative")
+            )
             return
 
         purchase_date = build_date(
@@ -698,37 +664,33 @@ class PurchasesView:
         )
 
         if purchase_date is None:
-
             messagebox.showwarning(
                 t("warning"),
                 t("please_select_valid_purchase_date")
             )
-
             return
 
-        books_id = get_books_id(
+        book_id = get_book_id(
             book_name
         )
 
-        publishers_id = get_publisher_id(
+        publisher_id = get_publisher_id(
             publisher_name
         )
 
-        employees_id = get_employee_id(
+        employee_id = get_employee_id(
             employee_name
         )
 
         if (
-            books_id is None
-            or publishers_id is None
-            or employees_id is None
+            book_id is None
+            or publisher_id is None
+            or employee_id is None
         ):
-
             messagebox.showwarning(
                 t("warning"),
                 t("invalid_book_publisher_employee")
             )
-
             return
 
         # -------------------------------------------------
@@ -737,14 +699,21 @@ class PurchasesView:
 
         if self.selected_purchase_id is None:
 
-            add_purchase(
-                books_id,
-                publishers_id,
-                employees_id,
+            result = add_purchase(
+                book_id,
+                publisher_id,
+                employee_id,
                 quantity,
                 purchase_date,
                 purchase_price
             )
+
+            if not result:
+                messagebox.showwarning(
+                    t("warning"),
+                    t("purchase_not_added")
+                )
+                return
 
             messagebox.showinfo(
                 t("success"),
@@ -757,15 +726,22 @@ class PurchasesView:
 
         else:
 
-            update_purchase(
+            result = update_purchase(
                 self.selected_purchase_id,
-                books_id,
-                publishers_id,
-                employees_id,
+                book_id,
+                publisher_id,
+                employee_id,
                 quantity,
                 purchase_date,
                 purchase_price
             )
+
+            if not result:
+                messagebox.showwarning(
+                    t("warning"),
+                    t("purchase_not_updated")
+                )
+                return
 
             messagebox.showinfo(
                 t("success"),
@@ -780,10 +756,8 @@ class PurchasesView:
     # Select Purchase
     # =====================================================
 
-    def select_purchase(
-        self,
-        event
-    ):
+    def select_purchase(self, event):
+        """Store the ID of the selected purchase record."""
 
         selected = event.widget.selection()
 
@@ -802,6 +776,7 @@ class PurchasesView:
     # =====================================================
 
     def show_edit_purchase_form(self):
+        """Load the selected purchase and display it in the edit form."""
 
         if self.selected_purchase_id is None:
 
@@ -812,15 +787,19 @@ class PurchasesView:
 
             return
 
-        self.show_add_purchase_form(
-            edit_mode=True
-        )
-
         purchase = get_purchase_by_id(
             self.selected_purchase_id
         )
 
         if purchase is None:
+
+            messagebox.showwarning(
+                t("warning"),
+                t("purchase_not_found")
+            )
+
+            self.selected_purchase_id = None
+
             return
 
         book = get_book_by_id(
@@ -833,6 +812,25 @@ class PurchasesView:
 
         employee = get_employee_by_id(
             purchase[3]
+        )
+
+        if (
+            book is None
+            or publisher is None
+            or employee is None
+        ):
+
+            messagebox.showwarning(
+                t("warning"),
+                t("purchase_related_data_not_found")
+            )
+
+            self.selected_purchase_id = None
+
+            return
+
+        self.show_add_purchase_form(
+            edit_mode=True
         )
 
         self.book_combobox.set(
@@ -862,28 +860,21 @@ class PurchasesView:
                 year
             )
 
-            self.purchase_month_combobox.set(
-                {
-                    "01": "January",
-                    "02": "February",
-                    "03": "March",
-                    "04": "April",
-                    "05": "May",
-                    "06": "June",
-                    "07": "July",
-                    "08": "August",
-                    "09": "September",
-                    "10": "October",
-                    "11": "November",
-                    "12": "December"
-                }.get(month, "")
-            )
+            month_names = get_months()
+
+            month_index = int(month) - 1
+
+            if 0 <= month_index < len(month_names):
+
+                self.purchase_month_combobox.set(
+                    month_names[month_index]
+                )
 
             self.purchase_day_combobox.set(
                 str(int(day))
             )
 
-        except ValueError:
+        except (ValueError, TypeError):
 
             messagebox.showwarning(
                 t("warning"),
@@ -904,6 +895,7 @@ class PurchasesView:
     # =====================================================
 
     def delete_selected_purchase(self):
+        """Delete the selected purchase after user confirmation."""
 
         if self.selected_purchase_id is None:
 
@@ -921,9 +913,16 @@ class PurchasesView:
 
         if answer:
 
-            delete_purchase(
+            result = delete_purchase(
                 self.selected_purchase_id
             )
+
+            if not result:
+                messagebox.showwarning(
+                    t("warning"),
+                    t("purchase_not_deleted")
+                )
+                return
 
             self.selected_purchase_id = None
 
@@ -934,8 +933,14 @@ class PurchasesView:
     # =====================================================
 
     def show_search_page(self):
+        """Display the purchase search interface."""
 
         self.clear_content()
+
+        self.search_entry = ttk.Entry(
+            self.content_frame,
+            width=40
+        )
 
         search_title = ttk.Label(
             self.content_frame,
@@ -947,11 +952,6 @@ class PurchasesView:
             anchor="w",
             padx=20,
             pady=(20, 10)
-        )
-
-        self.search_entry = ttk.Entry(
-            self.content_frame,
-            width=40
         )
 
         self.search_entry.pack(
@@ -1125,6 +1125,7 @@ class PurchasesView:
     # =====================================================
 
     def search_purchases(self):
+        """Search for purchases by book title and display the results."""
 
         book_title = self.search_entry.get().strip()
 

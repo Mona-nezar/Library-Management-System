@@ -1,7 +1,28 @@
+# Python bytecode / cache
 __pycache__/
 *.py[cod]
+
+# Build artifacts (PyInstaller / Inno Setup)
 build/
 dist/
 *.spec.bak
 Library_Setup.exe
-data/library.db
+
+# Local runtime files (generated automatically, not part of the source)
+settings.json
+
+# Database files (should never be committed, regardless of where they live)
+*.db
+/data/
+
+# Virtual environments
+venv/
+.venv/
+
+# Editor / IDE
+.vscode/
+.idea/
+
+# OS-specific files
+.DS_Store
+Thumbs.db

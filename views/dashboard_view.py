@@ -1,4 +1,3 @@
-import tkinter as tk
 from tkinter import ttk, messagebox
 
 from translations import t
@@ -7,23 +6,20 @@ from models.dashboard import (
     get_total_books,
     get_total_quantity,
     get_active_rentals_count,
-    get_overdue_rentals_count,
     get_total_customers,
-    get_total_authors,
-    get_total_employees,
     get_low_stock_books,
     get_today_sales,
     get_today_revenue,
     get_today_purchases,
     get_damaged_quantity,
-    get_active_rentals,
-    get_overdue_rentals
+    get_active_rentals
 )
 
 
 class DashboardView:
 
     def __init__(self, parent):
+        """Initialize the dashboard view and load dashboard data."""
 
         self.parent = parent
 
@@ -35,6 +31,7 @@ class DashboardView:
     # =====================================================
 
     def create_layout(self):
+        """Create the main dashboard layout."""
 
         self.main_frame = ttk.Frame(
             self.parent
@@ -548,6 +545,7 @@ class DashboardView:
     # =====================================================
 
     def create_card(self, parent, title):
+        """Create a statistics card and return its frame."""
 
         frame = ttk.Frame(
             parent,
@@ -588,6 +586,7 @@ class DashboardView:
     # =====================================================
 
     def load_dashboard(self):
+        """Load and display the latest dashboard statistics."""
 
         try:
 
@@ -624,13 +623,11 @@ class DashboardView:
             # -------------------------------------------------
 
             for item in self.rentals_table.get_children():
-
                 self.rentals_table.delete(item)
 
             active_rentals_list = get_active_rentals()
 
             for rental in active_rentals_list:
-
                 self.rentals_table.insert(
                     "",
                     "end",
@@ -642,13 +639,11 @@ class DashboardView:
             # -------------------------------------------------
 
             for item in self.low_stock_table.get_children():
-
                 self.low_stock_table.delete(item)
 
             low_stock_books = get_low_stock_books()
 
             for book in low_stock_books:
-
                 self.low_stock_table.insert(
                     "",
                     "end",

@@ -1,3 +1,4 @@
+import sqlite3
 from tkinter import ttk, messagebox
 import tkinter as tk
 
@@ -10,72 +11,46 @@ from models.authors import (
     get_author_by_id
 )
 
-from translations import t
+from translations import t, t_en
 
 
 class AuthorsView:
 
     def __init__(self, parent):
+        """Initialize the authors view and display the authors table."""
 
-        self.NATIONALITIES = [
-        "American",
-        "Argentinian",
-        "Australian",
-        "Austrian",
-        "Belgian",
-        "Brazilian",
-        "British",
-        "Canadian",
-        "Chinese",
-        "Colombian",
-        "Croatian",
-        "Cuban",
-        "Czech",
-        "Danish",
-        "Dutch",
-        "Egyptian",
-        "Finnish",
-        "French",
-        "German",
-        "Greek",
-        "Hungarian",
-        "Indian",
-        "Indonesian",
-        "Iranian",
-        "Iraqi",
-        "Irish",
-        "Israeli",
-        "Italian",
-        "Japanese",
-        "Jordanian",
-        "Kenyan",
-        "Lebanese",
-        "Libyan",
-        "Mexican",
-        "Moroccan",
-        "Norwegian",
-        "Pakistani",
-        "Palestinian",
-        "Polish",
-        "Portuguese",
-        "Romanian",
-        "Russian",
-        "Saudi",
-        "Scottish",
-        "Serbian",
-        "South African",
-        "South Korean",
-        "Spanish",
-        "Sudanese",
-        "Swedish",
-        "Swiss",
-        "Syrian",
-        "Tunisian",
-        "Turkish",
-        "Ukrainian",
-        "Emirati",
-        "Welsh"
-    ]
+        # قائمة "مفاتيح" الجنسيات، وليست النصوص المعروضة مباشرة - كل
+        # مفتاح يقابل ترجمة "nat_<key>" في translations.py بلغتين.
+        # هذا يحل مشكلتين كانتا موجودتين معًا: (1) القائمة السابقة
+        # كانت إنجليزية ثابتة لا تُترجم للعربية إطلاقًا، (2) كانت
+        # تنقصها جنسيات كثيرة (كل الدول العربية تقريبًا عدا القليل).
+        self.NATIONALITY_KEYS = [
+            "afghan", "albanian", "algerian", "american", "argentinian",
+            "armenian", "australian", "austrian", "azerbaijani", "bahraini",
+            "bangladeshi", "belarusian", "belgian", "bolivian", "bosnian",
+            "brazilian", "british", "bulgarian", "canadian", "chilean",
+            "chinese", "colombian", "comorian", "costa_rican", "croatian",
+            "cuban", "cypriot", "czech", "danish", "djiboutian",
+            "dominican", "dutch", "ecuadorian", "egyptian", "emirati",
+            "estonian", "ethiopian", "filipino", "finnish", "french",
+            "georgian", "german", "ghanaian", "greek", "guatemalan",
+            "haitian", "honduran", "hungarian", "icelandic", "indian",
+            "indonesian", "iranian", "iraqi", "irish", "israeli",
+            "italian", "jamaican", "japanese", "jordanian", "kazakh",
+            "kenyan", "kuwaiti", "latvian", "lebanese", "libyan",
+            "lithuanian", "luxembourgish", "macedonian", "malaysian",
+            "maltese", "mauritanian", "mexican", "moldovan", "mongolian",
+            "montenegrin", "moroccan", "nepali", "new_zealander",
+            "nicaraguan", "nigerian", "norwegian", "omani", "pakistani",
+            "palestinian", "panamanian", "paraguayan", "peruvian",
+            "polish", "portuguese", "qatari", "romanian", "russian",
+            "salvadoran", "saudi", "scottish", "serbian", "singaporean",
+            "slovak", "slovenian", "somali", "south_african",
+            "south_korean", "spanish", "sri_lankan", "sudanese",
+            "swedish", "swiss", "syrian", "thai", "tunisian", "turkish",
+            "ukrainian", "uruguayan", "uzbek", "venezuelan", "vietnamese",
+            "welsh", "yemeni"
+        ]
 
         self.parent = parent
         self.selected_author_id = None
@@ -84,10 +59,41 @@ class AuthorsView:
         self.show_authors_table()
 
     # =====================================================
+    # Nationality translation helpers
+    # =====================================================
+    # ثلاث دوال صغيرة تُستخدم في كل مكان تظهر فيه الجنسية: القائمة
+    # المنسدلة، جدولا العرض والبحث. القاعدة الثابتة في كل المشروع:
+    # التخزين في قاعدة البيانات إنجليزي دائمًا (راجعي save_author)،
+    # والعرض للمستخدم مُترجَم حسب لغة الواجهة الحالية دائمًا.
+
+    def nationality_display(self, english_value):
+        """تحويل قيمة إنجليزية مخزَّنة إلى نصها المُترجَم للعرض."""
+
+        for key in self.NATIONALITY_KEYS:
+            if t_en(f"nat_{key}") == english_value:
+                return t(f"nat_{key}")
+
+        # قيمة غير معروفة (مثلًا بيانات قديمة جدًا) - نعرضها كما هي
+        # بدل تعطّل الواجهة.
+        return english_value
+
+    def nationality_english(self, display_value):
+        """تحويل النص المعروض حاليًا (بأي لغة) إلى صيغته الإنجليزية
+        الثابتة، للتخزين في قاعدة البيانات.
+        """
+
+        for key in self.NATIONALITY_KEYS:
+            if t(f"nat_{key}") == display_value:
+                return t_en(f"nat_{key}")
+
+        return display_value
+
+    # =====================================================
     # Layout
     # =====================================================
 
     def create_layout(self):
+        """Create the main layout of the authors view."""
 
         self.main_frame = ttk.Frame(
             self.parent
@@ -200,6 +206,7 @@ class AuthorsView:
     # =====================================================
 
     def clear_content(self):
+        """Remove all widgets from the content area."""
 
         for widget in self.content_frame.winfo_children():
             widget.destroy()
@@ -209,6 +216,12 @@ class AuthorsView:
     # =====================================================
 
     def show_authors_table(self):
+        """Display all authors in the authors table."""
+
+        # نعيد تصفير التحديد دائمًا هنا: هذه هي نقطة العودة الوحيدة
+        # لكل المسارات (حفظ، حذف، إلغاء، عودة من البحث)، فتصفيرها هنا
+        # يضمن عدم بقاء تحديد قديم "شبح" غير ظاهر في الجدول الجديد.
+        self.selected_author_id = None
 
         self.clear_content()
 
@@ -290,10 +303,19 @@ class AuthorsView:
 
         for author in authors:
 
+            # author[2] هي الجنسية كما هي مخزَّنة (إنجليزية ثابتة) -
+            # نستبدلها بنسختها المُترجَمة فقط في العرض، دون تعديل
+            # البيانات الفعلية في قاعدة البيانات.
+            translated_row = (
+                author[0],
+                author[1],
+                self.nationality_display(author[2])
+            )
+
             self.authors_table.insert(
                 "",
                 "end",
-                values=author
+                values=translated_row
             )
 
         self.authors_table.bind(
@@ -306,6 +328,7 @@ class AuthorsView:
     # =====================================================
 
     def show_add_author_form(self, edit_mode=False):
+        """Display the form for adding or editing an author."""
 
         self.clear_content()
 
@@ -373,9 +396,12 @@ class AuthorsView:
             state="readonly"
         )
 
-        self.nationality_combobox["values"] = (
-            self.NATIONALITIES
-        )
+        # نبني قائمة العرض من الترجمات الحالية في كل مرة تُفتح فيها
+        # الشاشة - إن غيّر المستخدم اللغة من الإعدادات، ستظهر القائمة
+        # هنا بالفعل باللغة الجديدة عند العودة لهذه الشاشة.
+        self.nationality_combobox["values"] = [
+            t(f"nat_{key}") for key in self.NATIONALITY_KEYS
+        ]
 
         self.nationality_combobox.pack(
             anchor="w",
@@ -445,8 +471,24 @@ class AuthorsView:
     # =====================================================
 
     def show_edit_author_form(self):
+        """Display the selected author data in the edit form."""
 
         if self.selected_author_id is None:
+
+            messagebox.showwarning(
+                t("edit_author"),
+                t("please_select_author")
+            )
+
+            return
+
+        author = get_author_by_id(
+            self.selected_author_id
+        )
+
+        if author is None:
+
+            self.selected_author_id = None
 
             messagebox.showwarning(
                 t("edit_author"),
@@ -463,22 +505,18 @@ class AuthorsView:
             text=t("edit_author")
         )
 
-        author = get_author_by_id(
-            self.selected_author_id
-        )
-
         self.name_entry.insert(
             0,
             author[1]
         )
 
         self.nationality_combobox.set(
-            author[2]
+            self.nationality_display(author[2])
         )
 
         self.about_text.insert(
             "1.0",
-            author[3]
+            author[3] or ""
         )
 
     # =====================================================
@@ -486,6 +524,7 @@ class AuthorsView:
     # =====================================================
 
     def show_search_page(self):
+        """Display the author search page."""
 
         self.clear_content()
 
@@ -577,7 +616,7 @@ class AuthorsView:
             anchor="w"
         )
 
-        scrollbar = ttk.Scrollbar(
+        self.search_scrollbar = ttk.Scrollbar(
             self.table_frame,
             orient="vertical",
             style="Custom.Vertical.TScrollbar",
@@ -585,7 +624,7 @@ class AuthorsView:
         )
 
         self.search_table.configure(
-            yscrollcommand=scrollbar.set
+            yscrollcommand=self.search_scrollbar.set
         )
 
         self.search_table.pack(
@@ -594,9 +633,14 @@ class AuthorsView:
             expand=True
         )
 
-        scrollbar.pack(
+        self.search_scrollbar.pack(
             side="right",
             fill="y"
+        )
+
+        self.search_table.bind(
+            "<<TreeviewSelect>>",
+            self.select_author
         )
 
         self.bottom_frame = ttk.Frame(
@@ -624,10 +668,13 @@ class AuthorsView:
     # =====================================================
 
     def save_author(self):
+        """Validate and save the current author data."""
 
         name = self.name_entry.get().strip()
 
-        nationality = self.nationality_combobox.get().strip()
+        nationality = self.nationality_english(
+            self.nationality_combobox.get().strip()
+        )
 
         about = self.about_text.get(
             "1.0",
@@ -688,12 +735,15 @@ class AuthorsView:
     # =====================================================
 
     def select_author(self, event):
+        """Store the ID of the selected author."""
 
-        selected = self.authors_table.selection()
+        # نستخدم event.widget بدل الإشارة الثابتة لجدول واحد، لأن هذه
+        # الدالة أصبحت مربوطة بكل من الجدول الرئيسي وجدول نتائج البحث.
+        selected = event.widget.selection()
 
         if selected:
 
-            item = self.authors_table.item(
+            item = event.widget.item(
                 selected[0]
             )
 
@@ -701,13 +751,12 @@ class AuthorsView:
 
             self.selected_author_id = values[0]
 
-            self.selected_author = values
-
     # =====================================================
     # Delete Author
     # =====================================================
 
     def delete_selected_author(self):
+        """Delete the selected author after confirmation."""
 
         if self.selected_author_id is None:
             return
@@ -719,9 +768,19 @@ class AuthorsView:
 
         if answer:
 
-            delete_author(
-                self.selected_author_id
-            )
+            try:
+                delete_author(
+                    self.selected_author_id
+                )
+
+            except sqlite3.IntegrityError:
+
+                messagebox.showerror(
+                    t("delete_author"),
+                    t("author_has_books_cannot_delete")
+                )
+
+                return
 
             self.selected_author_id = None
 
@@ -732,6 +791,7 @@ class AuthorsView:
     # =====================================================
 
     def search_authors(self):
+        """Search for authors by name and display the results."""
 
         name = self.search_entry.get().strip()
 
@@ -752,10 +812,16 @@ class AuthorsView:
 
         for author in authors:
 
+            translated_row = (
+                author[0],
+                author[1],
+                self.nationality_display(author[2])
+            )
+
             self.search_table.insert(
                 "",
                 "end",
-                values=author
+                values=translated_row
             )
 
     # =====================================================
@@ -763,6 +829,7 @@ class AuthorsView:
     # =====================================================
 
     def create_label(self, parent, text):
+        """Create and return a styled form label."""
 
         label = ttk.Label(
             parent,
@@ -779,6 +846,7 @@ class AuthorsView:
         return label
 
     def create_entry(self, parent):
+        """Create and return a form entry field."""
 
         entry = ttk.Entry(
             parent,

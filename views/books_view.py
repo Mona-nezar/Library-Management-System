@@ -1,3 +1,4 @@
+import sqlite3
 from tkinter import ttk, messagebox
 import tkinter as tk
 
@@ -12,13 +13,13 @@ from models.book import (
 
 from models.authors import get_author_names
 from models.publishers import get_publisher_names
-
 from translations import t
 
 
 class BooksView:
 
     def __init__(self, parent):
+        """Initialize the books view and display the books table."""
 
         self.parent = parent
         self.selected_book_id = None
@@ -26,20 +27,23 @@ class BooksView:
         self.create_layout()
         self.show_books_table()
 
-    # =====================================================
-    # Layout
-    # =====================================================
-
     def create_layout(self):
+        """Create the main layout of the books view."""
 
         self.main_frame = ttk.Frame(self.parent)
+
         self.main_frame.pack(
             fill="both",
             expand=True
         )
 
-        self.header_frame = ttk.Frame(self.main_frame)
-        self.header_frame.pack(fill="x")
+        self.header_frame = ttk.Frame(
+            self.main_frame
+        )
+
+        self.header_frame.pack(
+            fill="x"
+        )
 
         self.title_label = ttk.Label(
             self.header_frame,
@@ -65,7 +69,10 @@ class BooksView:
             pady=(0, 10)
         )
 
-        self.toolbar_frame = ttk.Frame(self.main_frame)
+        self.toolbar_frame = ttk.Frame(
+            self.main_frame
+        )
+
         self.toolbar_frame.pack(
             fill="x",
             padx=20,
@@ -116,7 +123,9 @@ class BooksView:
             padx=10
         )
 
-        self.content_frame = ttk.Frame(self.main_frame)
+        self.content_frame = ttk.Frame(
+            self.main_frame
+        )
 
         self.content_frame.pack(
             fill="both",
@@ -130,11 +139,16 @@ class BooksView:
     # =====================================================
 
     def clear_content(self):
+        """Remove all widgets from the content area."""
 
         for widget in self.content_frame.winfo_children():
             widget.destroy()
 
     def show_books_table(self):
+        """Display all books in the books table."""
+
+        # نعيد تصفير التحديد هنا دائمًا (انظر شرح نفس الإصلاح في authors_view.py)
+        self.selected_book_id = None
 
         self.clear_content()
 
@@ -248,7 +262,6 @@ class BooksView:
         )
 
         for book in books:
-
             self.books_table.insert(
                 "",
                 "end",
@@ -265,6 +278,7 @@ class BooksView:
     # =====================================================
 
     def show_add_book_form(self, edit_mode=False):
+        """Display the form for adding or editing a book."""
 
         self.clear_content()
 
@@ -433,6 +447,7 @@ class BooksView:
     # =====================================================
 
     def show_edit_book_form(self):
+        """Display the selected book data in the edit form."""
 
         if self.selected_book_id is None:
 
@@ -443,16 +458,27 @@ class BooksView:
 
             return
 
+        book = get_book_by_id(
+            self.selected_book_id
+        )
+
+        if book is None:
+
+            messagebox.showwarning(
+                t("edit_book"),
+                t("please_select_book")
+            )
+
+            self.selected_book_id = None
+
+            return
+
         self.show_add_book_form(
             edit_mode=True
         )
 
         self.form_title.config(
             text=t("edit_book")
-        )
-
-        book = get_book_by_id(
-            self.selected_book_id
         )
 
         self.title_entry.insert(
@@ -475,7 +501,7 @@ class BooksView:
 
         self.about_text.insert(
             "1.0",
-            book[4]
+            book[4] or ""
         )
 
     # =====================================================
@@ -483,6 +509,7 @@ class BooksView:
     # =====================================================
 
     def show_search_page(self):
+        """Display the book search page."""
 
         self.clear_content()
 
@@ -598,7 +625,7 @@ class BooksView:
             anchor="center"
         )
 
-        scrollbar = ttk.Scrollbar(
+        self.search_scrollbar = ttk.Scrollbar(
             self.table_frame,
             orient="vertical",
             style="Custom.Vertical.TScrollbar",
@@ -606,7 +633,7 @@ class BooksView:
         )
 
         self.search_table.configure(
-            yscrollcommand=scrollbar.set
+            yscrollcommand=self.search_scrollbar.set
         )
 
         self.search_table.pack(
@@ -615,9 +642,14 @@ class BooksView:
             expand=True
         )
 
-        scrollbar.pack(
+        self.search_scrollbar.pack(
             side="right",
             fill="y"
+        )
+
+        self.search_table.bind(
+            "<<TreeviewSelect>>",
+            self.select_book
         )
 
         self.bottom_frame = ttk.Frame(
@@ -645,6 +677,7 @@ class BooksView:
     # =====================================================
 
     def save_book(self):
+        """Validate and save the current book data."""
 
         title = self.title_entry.get().strip()
 
@@ -695,36 +728,67 @@ class BooksView:
 
             return
 
-        if self.selected_book_id is None:
+        try:
+            sale_price = float(sale_price)
+        except ValueError:
 
-            add_book(
-                title,
-                author,
-                publisher,
-                sale_price,
-                about
+            messagebox.showwarning(
+                t("warning"),
+                t("enter_sale_price")
             )
 
-            messagebox.showinfo(
-                t("success"),
-                t("book_added")
+            return
+
+        if sale_price < 0:
+
+            messagebox.showwarning(
+                t("warning"),
+                t("enter_sale_price")
             )
 
-        else:
+            return
 
-            update_book(
-                self.selected_book_id,
-                title,
-                author,
-                publisher,
-                sale_price,
-                about
+        try:
+
+            if self.selected_book_id is None:
+
+                add_book(
+                    title,
+                    author,
+                    publisher,
+                    sale_price,
+                    about
+                )
+
+                messagebox.showinfo(
+                    t("success"),
+                    t("book_added")
+                )
+
+            else:
+
+                update_book(
+                    self.selected_book_id,
+                    title,
+                    author,
+                    publisher,
+                    sale_price,
+                    about
+                )
+
+                messagebox.showinfo(
+                    t("success"),
+                    t("book_updated")
+                )
+
+        except ValueError as error:
+
+            messagebox.showerror(
+                t("warning"),
+                str(error)
             )
 
-            messagebox.showinfo(
-                t("success"),
-                t("book_updated")
-            )
+            return
 
         self.selected_book_id = None
 
@@ -735,12 +799,15 @@ class BooksView:
     # =====================================================
 
     def select_book(self, event):
+        """Store the ID of the selected book."""
 
-        selected = self.books_table.selection()
+        # نستخدم event.widget بدل الإشارة الثابتة لجدول واحد، لأن هذه
+        # الدالة أصبحت مربوطة بكل من الجدول الرئيسي وجدول نتائج البحث.
+        selected = event.widget.selection()
 
         if selected:
 
-            item = self.books_table.item(
+            item = event.widget.item(
                 selected[0]
             )
 
@@ -748,13 +815,12 @@ class BooksView:
 
             self.selected_book_id = values[0]
 
-            self.selected_book = values
-
     # =====================================================
     # Delete Book
     # =====================================================
 
     def delete_selected_book(self):
+        """Delete the selected book after confirmation."""
 
         if self.selected_book_id is None:
             return
@@ -766,9 +832,19 @@ class BooksView:
 
         if answer:
 
-            delete_book(
-                self.selected_book_id
-            )
+            try:
+                delete_book(
+                    self.selected_book_id
+                )
+
+            except sqlite3.IntegrityError:
+
+                messagebox.showerror(
+                    t("delete_book"),
+                    t("book_has_records_cannot_delete")
+                )
+
+                return
 
             self.selected_book_id = None
 
@@ -779,6 +855,7 @@ class BooksView:
     # =====================================================
 
     def search_book(self):
+        """Search for books by title and display the results."""
 
         title = self.search_entry.get().strip()
 
@@ -810,6 +887,7 @@ class BooksView:
     # =====================================================
 
     def create_label(self, parent, text):
+        """Create and return a styled form label."""
 
         label = ttk.Label(
             parent,
@@ -826,6 +904,7 @@ class BooksView:
         return label
 
     def create_entry(self, parent):
+        """Create and return a form entry field."""
 
         entry = ttk.Entry(
             parent,

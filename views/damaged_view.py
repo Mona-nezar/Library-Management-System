@@ -14,12 +14,14 @@ from models.damaged import (
 
 from models.book import (
     get_book_names,
-    get_book_by_id
+    get_book_by_id,
+    get_book_id
 )
 
 from models.employees import (
     get_employee_names,
-    get_employee_by_id
+    get_employee_by_id,
+    get_employee_id
 )
 
 from models.date_helper import (
@@ -34,6 +36,7 @@ from models.date_helper import (
 class DamagedView:
 
     def __init__(self, parent):
+        """Initialize the damaged books view and display the damage table."""
 
         self.parent = parent
         self.selected_damage_id = None
@@ -46,6 +49,7 @@ class DamagedView:
     # =====================================================
 
     def create_layout(self):
+        """Create the main layout of the damaged books view."""
 
         self.main_frame = ttk.Frame(
             self.parent
@@ -170,6 +174,7 @@ class DamagedView:
     # =====================================================
 
     def clear_content(self):
+        """Remove all widgets from the content area."""
 
         for widget in self.content_frame.winfo_children():
             widget.destroy()
@@ -179,9 +184,9 @@ class DamagedView:
     # =====================================================
 
     def show_damaged_table(self):
+        """Display all damaged book records in the table."""
 
         self.clear_content()
-
         self.selected_damage_id = None
 
         damaged = get_all_damaged()
@@ -314,6 +319,7 @@ class DamagedView:
     # =====================================================
 
     def show_add_damage_form(self, edit_mode=False):
+        """Display the form for adding or editing a damage record."""
 
         self.clear_content()
 
@@ -549,6 +555,7 @@ class DamagedView:
     # =====================================================
 
     def create_date_selector(self, parent):
+        """Create the day, month, and year selectors for the damage date."""
 
         self.damage_date_frame = ttk.Frame(
             parent
@@ -604,10 +611,10 @@ class DamagedView:
     # =====================================================
 
     def save_damage(self):
+        """Validate and save the current damaged book record."""
 
         book_name = self.book_combobox.get().strip()
         employee_name = self.employee_combobox.get().strip()
-
         cause_damage = self.cause_damage_entry.get().strip()
         quantity = self.quantity_entry.get().strip()
 
@@ -693,6 +700,31 @@ class DamagedView:
             return
 
         # -------------------------------------------------
+        # نتحقق من وجود الكتاب والموظف فعليًا هنا (بدل الاعتماد فقط
+        # على القيمة المُرجعة False من add_damage/update_damage، التي
+        # قد تعني أيضًا "كمية غير كافية" - هذا يضمن أن رسالة
+        # "الكمية غير كافية" لاحقًا تكون دقيقة فعلاً)
+        # -------------------------------------------------
+
+        if get_book_id(book_name) is None:
+
+            messagebox.showwarning(
+                t("warning"),
+                t("please_select_book")
+            )
+
+            return
+
+        if get_employee_id(employee_name) is None:
+
+            messagebox.showwarning(
+                t("warning"),
+                t("please_select_employee")
+            )
+
+            return
+
+        # -------------------------------------------------
         # Add
         # -------------------------------------------------
 
@@ -758,6 +790,7 @@ class DamagedView:
     # =====================================================
 
     def select_damage(self, event):
+        """Store the ID of the selected damaged book record."""
 
         selected = event.widget.selection()
 
@@ -776,6 +809,7 @@ class DamagedView:
     # =====================================================
 
     def show_edit_damage_form(self):
+        """Display the selected damage record in the edit form."""
 
         if self.selected_damage_id is None:
 
@@ -791,6 +825,14 @@ class DamagedView:
         )
 
         if damage is None:
+
+            self.selected_damage_id = None
+
+            messagebox.showwarning(
+                t("edit_damage"),
+                t("please_select_damage_record")
+            )
+
             return
 
         self.show_add_damage_form(
@@ -851,7 +893,7 @@ class DamagedView:
 
         self.cause_damage_entry.insert(
             0,
-            damage[4]
+            damage[4] or ""
         )
 
         self.quantity_entry.insert(
@@ -864,6 +906,7 @@ class DamagedView:
     # =====================================================
 
     def delete_selected_damage(self):
+        """Delete the selected damage record after confirmation."""
 
         if self.selected_damage_id is None:
 
@@ -896,11 +939,19 @@ class DamagedView:
 
                 self.show_damaged_table()
 
+            else:
+
+                messagebox.showwarning(
+                    t("delete"),
+                    t("please_select_damage_record")
+                )
+
     # =====================================================
     # Search Page
     # =====================================================
 
     def show_search_page(self):
+        """Display the damaged books search page."""
 
         self.clear_content()
 
@@ -1028,7 +1079,7 @@ class DamagedView:
             anchor="center"
         )
 
-        scrollbar = ttk.Scrollbar(
+        self.search_scrollbar = ttk.Scrollbar(
             self.table_frame,
             orient="vertical",
             style="Custom.Vertical.TScrollbar",
@@ -1036,7 +1087,7 @@ class DamagedView:
         )
 
         self.search_table.configure(
-            yscrollcommand=scrollbar.set
+            yscrollcommand=self.search_scrollbar.set
         )
 
         self.search_table.pack(
@@ -1045,7 +1096,7 @@ class DamagedView:
             expand=True
         )
 
-        scrollbar.pack(
+        self.search_scrollbar.pack(
             side="right",
             fill="y"
         )
@@ -1080,6 +1131,7 @@ class DamagedView:
     # =====================================================
 
     def search_damaged(self):
+        """Search for damaged books by title and display the results."""
 
         book_title = self.search_entry.get().strip()
 
@@ -1119,6 +1171,7 @@ class DamagedView:
         parent,
         text
     ):
+        """Create and return a styled form label."""
 
         label = ttk.Label(
             parent,
@@ -1142,6 +1195,7 @@ class DamagedView:
         self,
         parent
     ):
+        """Create and return a form entry field."""
 
         entry = ttk.Entry(
             parent,
@@ -1155,4 +1209,3 @@ class DamagedView:
         )
 
         return entry
-

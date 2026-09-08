@@ -1,6 +1,4 @@
-
 from datetime import date
-
 
 MONTHS = [
     ("01", "January"),
@@ -17,24 +15,24 @@ MONTHS = [
     ("12", "December")
 ]
 
-
 def get_days():
+    """Return the available days from 1 to 31."""
 
     return [
         str(day)
         for day in range(1, 32)
     ]
 
-
 def get_months():
+    """Return the names of all months."""
 
     return [
         month[1]
         for month in MONTHS
     ]
 
-
 def get_years():
+    """Return a list of years around the current year."""
 
     current_year = date.today().year
 
@@ -46,8 +44,8 @@ def get_years():
         )
     ]
 
-
 def get_month_number(month_name):
+    """Return the month number for a given month name."""
 
     for number, name in MONTHS:
 
@@ -56,8 +54,8 @@ def get_month_number(month_name):
 
     return None
 
-
 def build_date(day, month_name, year):
+    """Build and validate a date from day, month, and year values."""
 
     month_number = get_month_number(
         month_name
@@ -82,8 +80,8 @@ def build_date(day, month_name, year):
         "%Y-%m-%d"
     )
 
-
 def get_today_values():
+    """Return today's day, month name, and year."""
 
     today = date.today()
 

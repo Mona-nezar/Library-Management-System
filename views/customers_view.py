@@ -1,4 +1,4 @@
-
+import sqlite3
 import tkinter as tk
 from tkinter import ttk, messagebox
 
@@ -17,6 +17,7 @@ from translations import t
 class CustomersView:
 
     def __init__(self, parent):
+        """Initialize the customers view and display the customers table."""
 
         self.parent = parent
         self.selected_customer_id = None
@@ -24,13 +25,29 @@ class CustomersView:
         self.create_layout()
         self.show_customers_table()
 
+    # =====================================================
+    # Layout
+    # =====================================================
+
     def create_layout(self):
+        """Create the main layout of the customers view."""
 
-        self.main_frame = ttk.Frame(self.parent)
-        self.main_frame.pack(fill="both", expand=True)
+        self.main_frame = ttk.Frame(
+            self.parent
+        )
 
-        self.header_frame = ttk.Frame(self.main_frame)
-        self.header_frame.pack(fill="x")
+        self.main_frame.pack(
+            fill="both",
+            expand=True
+        )
+
+        self.header_frame = ttk.Frame(
+            self.main_frame
+        )
+
+        self.header_frame.pack(
+            fill="x"
+        )
 
         self.title_label = ttk.Label(
             self.header_frame,
@@ -126,6 +143,7 @@ class CustomersView:
     # =====================================================
 
     def clear_content(self):
+        """Remove all widgets from the content area."""
 
         for widget in self.content_frame.winfo_children():
             widget.destroy()
@@ -135,6 +153,10 @@ class CustomersView:
     # =====================================================
 
     def show_customers_table(self):
+        """Display all customers in the customers table."""
+
+        # نعيد تصفير التحديد هنا دائمًا (نفس إصلاح authors_view.py/books_view.py)
+        self.selected_customer_id = None
 
         self.clear_content()
 
@@ -256,6 +278,7 @@ class CustomersView:
     # =====================================================
 
     def show_add_customer_form(self, edit_mode=False):
+        """Display the form for adding or editing a customer."""
 
         self.clear_content()
 
@@ -293,6 +316,10 @@ class CustomersView:
             pady=(10, 20)
         )
 
+        # -------------------------------------------------
+        # Name
+        # -------------------------------------------------
+
         self.create_label(
             self.fields_frame,
             t("name")
@@ -304,6 +331,10 @@ class CustomersView:
 
         self.name_entry.focus()
 
+        # -------------------------------------------------
+        # Phone Number
+        # -------------------------------------------------
+
         self.create_label(
             self.fields_frame,
             t("phone_number")
@@ -312,6 +343,10 @@ class CustomersView:
         self.phone_entry = self.create_entry(
             self.fields_frame
         )
+
+        # -------------------------------------------------
+        # Email
+        # -------------------------------------------------
 
         self.create_label(
             self.fields_frame,
@@ -322,6 +357,10 @@ class CustomersView:
             self.fields_frame
         )
 
+        # -------------------------------------------------
+        # Address
+        # -------------------------------------------------
+
         self.create_label(
             self.fields_frame,
             t("address")
@@ -330,6 +369,10 @@ class CustomersView:
         self.address_entry = self.create_entry(
             self.fields_frame
         )
+
+        # -------------------------------------------------
+        # Buttons
+        # -------------------------------------------------
 
         self.buttons_frame = ttk.Frame(
             self.form_frame
@@ -369,8 +412,24 @@ class CustomersView:
     # =====================================================
 
     def show_edit_customer_form(self):
+        """Display the selected customer data in the edit form."""
 
         if self.selected_customer_id is None:
+
+            messagebox.showwarning(
+                t("edit_customer"),
+                t("please_select_customer")
+            )
+
+            return
+
+        customer = get_customer_by_id(
+            self.selected_customer_id
+        )
+
+        if customer is None:
+
+            self.selected_customer_id = None
 
             messagebox.showwarning(
                 t("edit_customer"),
@@ -383,8 +442,8 @@ class CustomersView:
             edit_mode=True
         )
 
-        customer = get_customer_by_id(
-            self.selected_customer_id
+        self.form_title.config(
+            text=t("edit_customer")
         )
 
         self.name_entry.insert(
@@ -394,17 +453,17 @@ class CustomersView:
 
         self.phone_entry.insert(
             0,
-            customer[2]
+            customer[2] or ""
         )
 
         self.email_entry.insert(
             0,
-            customer[3]
+            customer[3] or ""
         )
 
         self.address_entry.insert(
             0,
-            customer[4]
+            customer[4] or ""
         )
 
     # =====================================================
@@ -412,6 +471,7 @@ class CustomersView:
     # =====================================================
 
     def save_customer(self):
+        """Validate and save the current customer data."""
 
         name = self.name_entry.get().strip()
         phone_number = self.phone_entry.get().strip()
@@ -465,6 +525,7 @@ class CustomersView:
     # =====================================================
 
     def select_customer(self, event):
+        """Store the ID of the selected customer."""
 
         selected = event.widget.selection()
 
@@ -483,6 +544,7 @@ class CustomersView:
     # =====================================================
 
     def delete_selected_customer(self):
+        """Delete the selected customer after confirmation."""
 
         if self.selected_customer_id is None:
             return
@@ -494,9 +556,19 @@ class CustomersView:
 
         if answer:
 
-            delete_customer(
-                self.selected_customer_id
-            )
+            try:
+                delete_customer(
+                    self.selected_customer_id
+                )
+
+            except sqlite3.IntegrityError:
+
+                messagebox.showerror(
+                    t("delete_customer"),
+                    t("customer_has_records_cannot_delete")
+                )
+
+                return
 
             self.selected_customer_id = None
 
@@ -507,6 +579,7 @@ class CustomersView:
     # =====================================================
 
     def show_search_page(self):
+        """Display the customer search page."""
 
         self.clear_content()
 
@@ -622,7 +695,7 @@ class CustomersView:
             anchor="w"
         )
 
-        scrollbar = ttk.Scrollbar(
+        self.search_scrollbar = ttk.Scrollbar(
             self.table_frame,
             orient="vertical",
             style="Custom.Vertical.TScrollbar",
@@ -630,7 +703,7 @@ class CustomersView:
         )
 
         self.search_table.configure(
-            yscrollcommand=scrollbar.set
+            yscrollcommand=self.search_scrollbar.set
         )
 
         self.search_table.pack(
@@ -639,7 +712,7 @@ class CustomersView:
             expand=True
         )
 
-        scrollbar.pack(
+        self.search_scrollbar.pack(
             side="right",
             fill="y"
         )
@@ -674,6 +747,7 @@ class CustomersView:
     # =====================================================
 
     def search_customers(self):
+        """Search for customers by name and display the results."""
 
         name = self.search_entry.get().strip()
 
@@ -689,6 +763,7 @@ class CustomersView:
         customers = search_customers(name)
 
         for item in self.search_table.get_children():
+
             self.search_table.delete(item)
 
         for customer in customers:
@@ -704,6 +779,7 @@ class CustomersView:
     # =====================================================
 
     def create_label(self, parent, text):
+        """Create and return a styled form label."""
 
         label = ttk.Label(
             parent,
@@ -720,6 +796,7 @@ class CustomersView:
         return label
 
     def create_entry(self, parent):
+        """Create and return a form entry field."""
 
         entry = ttk.Entry(
             parent,
@@ -733,4 +810,3 @@ class CustomersView:
         )
 
         return entry
-
